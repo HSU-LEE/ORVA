@@ -1,6 +1,11 @@
 {
-  "editor.fontFamily": "Noto Sans Mono CJK KR, monospace",
+  "editor.fontFamily": "'Noto Sans Mono', 'Noto Sans Mono CJK KR', monospace",
   "window.titleBarStyle": "native",
   "terminal.integrated.gpuAcceleration": "off",
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none",
+  "window.autoDetectColorScheme": true,
+  "chat.disableAIFeatures": true,
   "files.watcherExclude": { "**/node_modules/**": true, "**/.git/objects/**": true }
 }

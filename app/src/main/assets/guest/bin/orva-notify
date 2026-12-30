@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""Hands desktop notifications to Android. Started on demand by D-Bus and gone again when idle, to keep the process count low."""
+import json, os, tempfile, time
+from gi.repository import Gio, GLib
+XML = """<node><interface name="org.freedesktop.Notifications">
+<method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
+<method name="CloseNotification"><arg type="u" direction="in"/></method>
+<method name="GetCapabilities"><arg type="as" direction="out"/></method>
+<method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method>
+<signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal><signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+</interface></node>"""
+DIR = '/run/tabdesk/open'; loop = GLib.MainLoop(); last = [time.monotonic()]; count = [0]
+def call(conn, sender, path, iface, method, args, inv):
+    last[0] = time.monotonic(); a = args.unpack()
+    if method == 'Notify':
+        count[0] += 1
+        fd, t = tempfile.mkstemp(dir=DIR, prefix='.')
+        with os.fdopen(fd, 'w') as f: json.dump({'app': a[0][:60], 'title': a[3][:200], 'body': a[4][:1000]}, f)
+        os.rename(t, f'{DIR}/{time.time_ns()}.notify')
+        inv.return_value(GLib.Variant('(u)', (a[1] or count[0],)))
+    elif method == 'GetCapabilities': inv.return_value(GLib.Variant('(as)', (['body'],)))
+    elif method == 'GetServerInformation': inv.return_value(GLib.Variant('(ssss)', ('ORVA', 'ORVA', '2', '1.2')))
+    else: inv.return_value(None)
+def bus(conn, name): conn.register_object('/org/freedesktop/Notifications', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
+def idle():
+    if time.monotonic() - last[0] > 20: loop.quit()
+    return True
+Gio.bus_own_name(Gio.BusType.SESSION, 'org.freedesktop.Notifications', Gio.BusNameOwnerFlags.NONE, bus, None, lambda *a: loop.quit())
+GLib.timeout_add_seconds(5, idle); loop.run()

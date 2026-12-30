@@ -31,8 +31,8 @@ import dev.tabdesk.gesture.GestureEngine;
 import dev.tabdesk.rfb.RfbClient;
 
 /** Shows the desktop and turns touch, pen, mouse and keyboards into desktop input. */
-public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, RfbClient.Listener, GestureEngine.Out {
-    interface Host { void onConnected(); void onDisconnected(); void onDesktopClipboard(String text); void onGesture(GestureEngine.Action a); void onModsUsed(); void onZoomChanged(); void onCommand(String action); }
+public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, GestureEngine.Out {
+    interface Host { void onConnected(); void onPainted(); void onDisconnected(); void onDesktopClipboard(String text); void onGesture(GestureEngine.Action a); void onModsUsed(); void onZoomChanged(); void onCommand(Keys.Cmd c); void onExpand(String text, int typed); void onCorner(int i); }
 
     private static final int LEFT = 1, MIDDLE = 2, RIGHT = 4, UP = 8, DOWN = 16;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -53,7 +53,11 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     private float density = 1.5f;
     boolean softKeyboard, haptics = true;
     final GestureEngine gestures;
-    int stickyMods; // bit 0 Ctrl, bit 1 Alt: set from the toolbar, applied to the next key
+    /** Armed from the toolbar or the key row, applied to the next key. */
+    static final int S_CTRL = 1, S_ALT = 2, S_SHIFT = 4, S_META = 8;
+    int stickyMods;
+    final Keys keys = new Keys();
+    final Snippets snippets = new Snippets();
 
     public DesktopView(Context c) {
         super(c);
@@ -72,6 +76,15 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
 
     void setHost(Host h) { host = h; }
     boolean connected() { return rfb != null; }
+    /** Connected, and something is to be seen: right after the start the desktop is black for a moment. */
+    boolean showing() { return rfb != null && painted; }
+    private volatile boolean painted;
+    private void painted() { if (painted || rfb == null) return; painted = true; main.removeCallbacks(giveUp); if (host != null) host.onPainted(); }
+    private final Runnable giveUp = this::painted; // a black wallpaper is a choice, too
+    private static boolean black(Bitmap b) {
+        for (int i = 1; i < 8; i++) for (int k = 1; k < 5; k++) if ((b.getPixel(b.getWidth() * i / 8, b.getHeight() * k / 5) & 0xffffff) != 0) return false;
+        return true;
+    }
 
     /** @param d screen pixels per desktop pixel; larger means bigger and faster, smaller means sharper. */
     void setDensity(float d) { density = d; askSize(); }
@@ -81,39 +94,84 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     int desktopH() { return Math.max(400, Math.round(getHeight() / ratio())) & ~1; }
 
     void connect(File socket) {
-        if (rfb != null) return;
+        if (rfb != null || connecting) return;
+        connecting = true;
         new Thread(() -> {
             LocalSocket s = new LocalSocket();
             try {
                 s.connect(new LocalSocketAddress(socket.getPath(), LocalSocketAddress.Namespace.FILESYSTEM));
                 s.setReceiveBufferSize(1 << 20);
+                Link link = new Link();
                 RfbClient c = new RfbClient(s.getInputStream(), s.getOutputStream(), () -> {
                     try { s.shutdownInput(); s.shutdownOutput(); } catch (IOException ignored) { }
                     s.close();
-                }, this);
+                }, link);
+                link.client = c;
                 main.post(() -> {
-                    if (rfb != null) { c.close(); return; }
+                    boolean wanted = connecting;
+                    connecting = false;
+                    if (!wanted || rfb != null || host == null) { c.close(); return; }
                     rfb = c;
+                    painted = false;
+                    main.postDelayed(giveUp, 15_000);
+                    if (Clip.ours && Clip.desktop != null) c.setClipboard(Clip.desktop); else c.assumeClipboard(Clip.desktop);
                     c.start();
                     askSize();
                     if (host != null) host.onConnected();
                 });
             } catch (IOException e) {
                 try { s.close(); } catch (IOException ignored) { }
+                main.post(() -> { boolean wanted = connecting; connecting = false; if (wanted && host != null) host.onDisconnected(); });
             }
         }, "rfb-connect").start();
     }
 
-    void disconnect() { RfbClient c = rfb; rfb = null; if (c != null) c.close(); }
-    void sendClipboard(String t) { RfbClient c = rfb; if (c != null) c.setClipboard(t); }
+    private boolean connecting;
+    void disconnect() { connecting = false; main.removeCallbacks(giveUp); RfbClient c = rfb; rfb = null; if (c != null) c.close(); }
+    /** Puts text on the desktop's clipboard. */
+    void sendClipboard(String t) {
+        RfbClient c = rfb;
+        if (c == null || t.isEmpty()) return;
+        Clip.desktop = t;
+        Clip.ours = true;
+        Clip.picture = null;
+        c.setClipboard(t);
+    }
     private void askSize() { RfbClient c = rfb; if (c != null && getWidth() > 0) c.resize(desktopW(), desktopH()); }
 
-    // ---- RfbClient.Listener (reader thread) ----
+    /** One per connection, called on its reader thread; a late goodbye from an old one changes nothing. */
+    private final class Link implements RfbClient.Listener {
+        RfbClient client;
+        private boolean current() { return client == rfb; }
+        @Override public void onSize(int w, int h) { fw = w; fh = h; }
+        @Override public void onFrame() { if (current()) { fresh = true; draw(); } }
+        @Override public void onClipboard(String t) { main.post(() -> { 
+            if (!current()) return;
+            Clip.desktop = t;
+            Clip.ours = false;
+            if (t == null) return;
+            Clip.picture = null;
+            if (host != null) host.onDesktopClipboard(t);
+        }); }
+        @Override public void onClosed(Throwable cause) { main.post(() -> { if (!current()) return; rfb = null; if (host != null) host.onDisconnected(); }); }
+    }
 
-    @Override public void onSize(int w, int h) { fw = w; fh = h; }
-    @Override public void onFrame() { fresh = true; draw(); }
-    @Override public void onClipboard(String t) { main.post(() -> { if (host != null) host.onDesktopClipboard(t); }); }
-    @Override public void onClosed(Throwable cause) { main.post(() -> { rfb = null; if (host != null) host.onDisconnected(); }); }
+    /** The activity is gone for good. */
+    void destroy() { main.removeCallbacksAndMessages(null); disconnect(); host = null; renderer.getLooper().quitSafely(); }
+
+    /** Evening colours: less blue the higher this is, 0 to 1. */
+    void setWarm(float w) {
+        if (w == warm) return;
+        warm = w;
+        android.graphics.ColorMatrix m = new android.graphics.ColorMatrix();
+        m.setScale(1, 1 - 0.16f * w, 1 - 0.48f * w, 1);
+        android.graphics.ColorMatrixColorFilter f = w == 0 ? null : new android.graphics.ColorMatrixColorFilter(m);
+        renderer.post(() -> { synchronized (this) { paint.setColorFilter(f); } });
+        draw();
+    }
+    private float warm;
+    /** A rectangle of this view in desktop pixels. */
+    Rect toDesktop(android.graphics.RectF v) { return new Rect(Math.max(0, dx(v.left)), Math.max(0, dy(v.top)), Math.min(fw, dx(v.right)), Math.min(fh, dy(v.bottom))); }
 
     /** Many small updates become one frame, drawn off the network and touch threads. */
     private void draw() { if (drawPending.compareAndSet(false, true)) renderer.post(this::render); }
@@ -133,6 +191,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
             bmp.copyPixelsFromBuffer(ByteBuffer.wrap(px));
         });
         if (bmp == null) return;
+        if (!painted && !black(bmp)) main.post(this::painted);
         Canvas cv = getHolder().lockHardwareCanvas();
         if (cv == null) return;
         try {
@@ -156,19 +215,29 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     boolean zoomed() { return zoom > 1.01f; }
     void resetZoom() { zoom = 1; panX = panY = 0; draw(); }
 
-    /** Height covered by the on-screen keyboard. Moves the picture so the last clicked spot stays visible. */
-    void setKeyboardInset(int px) {
+    /**
+     * What the on-screen keyboard really does, from the window insets. A floating one covers nothing but is shown.
+     * Moves the picture so that the last clicked spot stays visible above it.
+     */
+    void setKeyboard(boolean shown, int covered) {
+        if (keyboardShown && !shown && softKeyboard) keyboardOff();
+        keyboardShown = shown;
+        int px = shown ? covered : 0;
         if (px == keyboardInset) return;
-        boolean closed = px == 0;
         keyboardInset = px;
-        if (closed) {
-            if (softKeyboard) { softKeyboard = false; getContext().getSystemService(InputMethodManager.class).restartInput(this); }
+        if (px == 0) {
             if (!zoomed()) panY = 0;
+            askSize(); // the screen may have turned meanwhile
         } else {
             float y = dst.top + (py + 0.5f) * dst.height() / Math.max(1, fh), limit = (getHeight() - px) * 0.8f;
             if (y > limit) panY -= y - limit;
         }
         draw();
+    }
+    private boolean keyboardShown;
+    private void keyboardOff() {
+        softKeyboard = false;
+        getContext().getSystemService(InputMethodManager.class).restartInput(this);
     }
 
     /** Part of the desktop as it looks now, scaled down; null if it is off screen or nothing was drawn yet. */
@@ -184,7 +253,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     @Override public void surfaceCreated(SurfaceHolder h) { synchronized (this) { surface = true; } draw(); }
     @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) {
         // Do not shrink the desktop just because the on-screen keyboard slid in.
-        if (!softKeyboard) askSize();
+        if (keyboardInset == 0) askSize();
         draw();
     }
     @Override public void surfaceDestroyed(SurfaceHolder h) { synchronized (this) { surface = false; } }
@@ -198,6 +267,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     private int dy(float y) { return dst.height() == 0 ? 0 : Math.round((y - dst.top) * fh / dst.height()); }
 
     private void send(int b, int x, int y) {
+        if (b != 0 && b != buttons) snippets.forget();
         buttons = b;
         px = Math.max(0, Math.min(x, fw - 1));
         py = Math.max(0, Math.min(y, fh - 1));
@@ -218,17 +288,27 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         if (!e.isFromSource(InputDevice.SOURCE_CLASS_POINTER)) return super.onGenericMotionEvent(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_SCROLL:
-                wheel(e.getAxisValue(MotionEvent.AXIS_VSCROLL), -e.getAxisValue(MotionEvent.AXIS_HSCROLL));
+                wheel(e.getAxisValue(MotionEvent.AXIS_VSCROLL), e.getAxisValue(MotionEvent.AXIS_HSCROLL));
                 return true;
             case MotionEvent.ACTION_HOVER_MOVE: case MotionEvent.ACTION_HOVER_ENTER:
-                send(e.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE ? mouseButtons(e) : 0, dx(e.getX()), dy(e.getY()));
+                send(e.isFromSource(InputDevice.SOURCE_MOUSE) ? mouseButtons(e) : 0, dx(e.getX()), dy(e.getY()));
+                corner();
                 return true;
             case MotionEvent.ACTION_BUTTON_PRESS: case MotionEvent.ACTION_BUTTON_RELEASE:
-                if (e.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) send(mouseButtons(e), dx(e.getX()), dy(e.getY()));
+                if (e.isFromSource(InputDevice.SOURCE_MOUSE)) send(mouseButtons(e), dx(e.getX()), dy(e.getY()));
                 return true;
         }
         return true;
     }
+
+    /** Pushing the pointer into a corner: once, until it has left again. Only a mouse, touchpad or hovering pen gets here. */
+    private void corner() {
+        if (buttons != 0) return;
+        int h = px <= 1 ? 0 : px >= fw - 2 ? 1 : -1, v = py <= 1 ? 0 : py >= fh - 2 ? 1 : -1;
+        if (h >= 0 && v >= 0) { if (!inCorner && host != null) host.onCorner(v * 2 + h); inCorner = true; }
+        else if (Math.min(px, fw - px) > 40 || Math.min(py, fh - py) > 40) inCorner = false;
+    }
+    private boolean inCorner;
 
     private void wheel(float v, float hz) {
         scroll += v;
@@ -240,7 +320,9 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     @Override public boolean onTouchEvent(MotionEvent e) {
         requestFocus();
         int tool = e.getToolType(0);
-        if (tool == MotionEvent.TOOL_TYPE_MOUSE) {
+        boolean pad = e.isFromSource(InputDevice.SOURCE_MOUSE) && tool == MotionEvent.TOOL_TYPE_FINGER;
+        if (pad && e.getButtonState() == 0 && buttons == 0) { padSwipe(e); return true; }
+        if (tool == MotionEvent.TOOL_TYPE_MOUSE || pad) {
             send(e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL ? 0 : mouseButtons(e), dx(e.getX()), dy(e.getY()));
             return true;
         }
@@ -252,6 +334,14 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         }
         finger(e);
         return true;
+    }
+
+    /** Two fingers on a touchpad: Android reports them as one finger dragging at the pointer. */
+    private float padX, padY;
+    private void padSwipe(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE) scroll(e.getX() - padX, e.getY() - padY, 1);
+        padX = e.getX();
+        padY = e.getY();
     }
 
     private final float[] xs = new float[16], ys = new float[16];
@@ -333,49 +423,145 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
 
     // ---- keyboard ----
 
+    /** Keys typed while a short form is being replaced; they follow once the text is in place. */
+    private java.util.ArrayDeque<int[]> waiting;
+    void pause() { if (waiting == null) waiting = new java.util.ArrayDeque<>(); }
+    void resume() {
+        java.util.ArrayDeque<int[]> w = waiting;
+        waiting = null;
+        RfbClient c = rfb;
+        if (w != null && c != null) for (int[] k : w) c.key(k[0], k[1] == 1);
+    }
+    /** Past the waiting ones. */
+    void tapNow(int keysym) { RfbClient c = rfb; if (c != null) { c.key(keysym, true); c.key(keysym, false); } }
+    private void key(RfbClient c, int keysym, boolean down) { if (waiting != null) waiting.add(new int[]{keysym, down ? 1 : 0}); else c.key(keysym, down); }
+
+    boolean hangulKey = true;
+    private int accent;
     private final SparseIntArray held = new SparseIntArray(); // key code -> keysym sent on press
+
+    /** Keys that go to a page over the desktop: nothing is sent, but what was held must be seen to be let go. */
+    void watch(KeyEvent e) {
+        if (e.getRepeatCount() == 0) keys.track(e.getKeyCode(), e.getAction() == KeyEvent.ACTION_DOWN);
+        if (e.getAction() != KeyEvent.ACTION_UP) return;
+        int k = held.get(e.getKeyCode(), 0);
+        held.delete(e.getKeyCode());
+        if (e.getKeyCode() == repeating) stopRepeat();
+        RfbClient c = rfb;
+        if (k != 0 && c != null) key(c, k, false);
+    }
+    /** The key of the last command, while it is still down. */
+    private int opener;
+    /** True for the rest of that key press: held a little long, it must not type into the page it has just opened. */
+    boolean leftover(KeyEvent e) {
+        if (opener == 0 || e.getKeyCode() != opener) return false;
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { opener = 0; return false; } // pressed anew
+        if (e.getAction() == KeyEvent.ACTION_UP) opener = 0;
+        return true;
+    }
+    private int passed; // the key last sent on with Ctrl in place of the command key
 
     /** Called for every key before Android's own handling. */
     boolean handleKey(KeyEvent e) {
-        int code = e.getKeyCode();
-        if (e.isSystem() && code != KeyEvent.KEYCODE_BACK && code != KeyEvent.KEYCODE_MENU) return false;
-        if (code == KeyEvent.KEYCODE_BACK) return e.isFromSource(InputDevice.SOURCE_MOUSE); // stray right clicks
-        if (code >= KeyEvent.KEYCODE_BRIGHTNESS_DOWN && code <= KeyEvent.KEYCODE_BRIGHTNESS_UP) return false;
+        int raw = e.getKeyCode();
+        if (e.isSystem() && raw != KeyEvent.KEYCODE_BACK && raw != KeyEvent.KEYCODE_MENU) return false;
+        if (raw == KeyEvent.KEYCODE_BACK) return e.isFromSource(InputDevice.SOURCE_MOUSE); // stray right clicks
+        if (raw >= KeyEvent.KEYCODE_BRIGHTNESS_DOWN && raw <= KeyEvent.KEYCODE_BRIGHTNESS_UP) return false;
         RfbClient c = rfb;
         if (c == null) return false;
         if (e.getAction() == KeyEvent.ACTION_MULTIPLE) { if (e.getCharacters() != null) type(e.getCharacters()); return true; }
+        boolean again = e.getRepeatCount() > 0;
+        if (!again) keys.track(raw, e.getAction() == KeyEvent.ACTION_DOWN);
         if (e.getAction() == KeyEvent.ACTION_UP) {
-            int k = held.get(code, 0);
-            held.delete(code);
-            if (k != 0) c.key(k, false);
+            int k = held.get(raw, 0);
+            held.delete(raw);
+            if (raw == repeating) stopRepeat();
+            if (raw == passed) passed = 0;
+            if (k != 0) key(c, k, false);
             return true;
         }
-        if (e.isMetaPressed() && !KeyEvent.isModifierKey(code)) {
-            String cmd = KeyMap.command(code, e.isShiftPressed());
+        if (again && raw != passed) return true; // repeated below, at the speed the person chose
+        int code = keys.map(raw), ms = e.getMetaState();
+        if (code == 0 || Keys.role(code) == Keys.META) return true; // the desktop never sees the command key
+        boolean leftAlt = (ms & KeyEvent.META_ALT_LEFT_ON) != 0 || (ms & (KeyEvent.META_ALT_ON | KeyEvent.META_ALT_RIGHT_ON)) == KeyEvent.META_ALT_ON;
+        int mods = keys.mods(e.isMetaPressed(), e.isCtrlPressed(), leftAlt, e.isShiftPressed());
+        if (again && (mods & Keys.META) == 0) return true; // the command key was let go first
+        boolean modifier = Keys.role(code) != 0;
+        if (!modifier) {
+            Keys.Cmd cmd = keys.find(mods, code);
             if (cmd != null) {
-                releaseMeta(c);
-                if (e.getRepeatCount() == 0 && host != null) host.onCommand(cmd);
+                snippets.forget();
+                releaseKeys(c);
+                if (!again) { opener = raw; if (host != null) host.onCommand(cmd); }
                 return true;
             }
         }
+        // Right Alt is the Hangul key on Korean keyboards and AltGr, the third level, on most others.
+        if (code == KeyEvent.KEYCODE_ALT_RIGHT && !hangulKey) return true;
         int k = KeyMap.special(code);
         if (k == 0) {
-            int u = e.getUnicodeChar(e.getMetaState() & (KeyEvent.META_SHIFT_MASK | KeyEvent.META_CAPS_LOCK_ON | KeyEvent.META_NUM_LOCK_ON));
+            int keep = KeyEvent.META_SHIFT_MASK | KeyEvent.META_NUM_LOCK_ON | (keys.capsKept() ? KeyEvent.META_CAPS_LOCK_ON : 0);
+            if (!hangulKey && (ms & KeyEvent.META_ALT_RIGHT_ON) != 0) keep |= KeyEvent.META_ALT_ON | KeyEvent.META_ALT_RIGHT_ON;
+            int u = e.getUnicodeChar(ms & keep);
             if (u == 0) return code != KeyEvent.KEYCODE_UNKNOWN && !KeyEvent.isGamepadButton(code) && e.isPrintingKey();
-            k = KeyMap.fromChar(u & 0x7fffffff);
+            if ((u & android.view.KeyCharacterMap.COMBINING_ACCENT) != 0) { // ´ waits for the letter it belongs to
+                if (!again) accent = u & android.view.KeyCharacterMap.COMBINING_ACCENT_MASK;
+                return true;
+            }
+            if (accent != 0) {
+                int both = KeyEvent.getDeadChar(accent, u);
+                if (both == 0) tap(KeyMap.fromChar(accent)); else u = both;
+                accent = 0;
+            }
+            k = KeyMap.fromChar(u);
         }
-        if (stickyMods != 0 && !KeyEvent.isModifierKey(code)) { tap(k); return true; }
-        held.put(code, k);
-        c.key(k, true);
+        if ((mods & Keys.META) != 0 && !modifier) {
+            passed = raw;
+            // No command of ours: the program gets it with Ctrl, where the same letters mean the same things.
+            key(c, KeyMap.CTRL, true);
+            key(c, k, true);
+            key(c, k, false);
+            key(c, KeyMap.CTRL, false);
+            return true;
+        }
+        if (!modifier && !again && remember(k, mods)) return true;
+        if (stickyMods != 0 && !modifier) { tap(k); return true; }
+        held.put(raw, k);
+        key(c, k, true);
+        if (!modifier && code != KeyEvent.KEYCODE_LANGUAGE_SWITCH && k != KeyMap.HANGUL) { stopRepeat(); repeating = raw; main.postDelayed(repeat, repeatDelay); }
+        return true;
+    }
+    /** The last key pressed repeats while it is held. The desktop's server leaves that to us. */
+    int repeatDelay = 400, repeatEvery = 33;
+    private int repeating;
+    private final Runnable repeat = new Runnable() {
+        @Override public void run() {
+            RfbClient c = rfb;
+            int k = held.get(repeating, 0);
+            if (c == null || k == 0) return;
+            if (k == KeyMap.BACKSPACE) snippets.backspace(); else snippets.forget();
+            key(c, k, true);
+            main.postDelayed(this, repeatEvery);
+        }
+    };
+    private void stopRepeat() { repeating = 0; main.removeCallbacks(repeat); }
+    /** Follows what is being typed, for the short forms. True if this space completes one. */
+    private boolean remember(int k, int mods) {
+        if (k == KeyMap.BACKSPACE && (mods & (Keys.CTRL | Keys.ALT)) == 0) { snippets.backspace(); return false; }
+        int cp = k >= 0x01000000 ? k & 0xffffff : k;
+        if (k >= 0xff00 && k <= 0xffff || (mods & (Keys.CTRL | Keys.ALT)) != 0) { snippets.forget(); return false; }
+        if (waiting != null) { snippets.forget(); return false; }
+        String text = snippets.typed(cp);
+        if (text == null || host == null) return false;
+        host.onExpand(text, snippets.take());
         return true;
     }
 
-    /** The desktop must not see the command key as held, or it would open its own menu. */
-    private void releaseMeta(RfbClient c) {
-        for (int code : new int[]{KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_META_RIGHT}) {
-            int k = held.get(code, 0);
-            if (k != 0) { c.key(k, false); held.delete(code); }
-        }
+    /** Lets go of everything the desktop thinks is held, so that a command starts from a clean state. */
+    private void releaseKeys(RfbClient c) {
+        stopRepeat();
+        for (int i = 0; i < held.size(); i++) key(c, held.valueAt(i), false);
+        held.clear();
     }
 
     /** One press and release, with any modifiers armed from the toolbar. */
@@ -384,21 +570,29 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         if (c == null) return;
         int m = stickyMods;
         stickyMods = 0;
-        if ((m & 1) != 0) c.key(KeyMap.CTRL, true);
-        if ((m & 2) != 0) c.key(KeyMap.ALT, true);
-        c.key(keysym, true);
-        c.key(keysym, false);
-        if ((m & 2) != 0) c.key(KeyMap.ALT, false);
-        if ((m & 1) != 0) c.key(KeyMap.CTRL, false);
         if (m != 0 && host != null) host.onModsUsed();
+        if ((m & S_META) != 0) {
+            int mods = Keys.META | ((m & S_CTRL) != 0 ? Keys.CTRL : 0) | ((m & S_ALT) != 0 ? Keys.ALT : 0) | ((m & S_SHIFT) != 0 ? Keys.SHIFT : 0);
+            Keys.Cmd cmd = keys.find(mods, Keys.codeOf(keysym));
+            if (cmd != null && host != null) { host.onCommand(cmd); return; }
+            m |= S_CTRL;
+        }
+        int[] with = {KeyMap.CTRL, KeyMap.ALT, KeyMap.SHIFT};
+        for (int i = 0; i < 3; i++) if ((m & 1 << i) != 0) key(c, with[i], true);
+        key(c, keysym, true);
+        key(c, keysym, false);
+        for (int i = 2; i >= 0; i--) if ((m & 1 << i) != 0) key(c, with[i], false);
     }
 
     private void type(CharSequence s) { s.codePoints().forEach(cp -> tap(KeyMap.fromChar(cp))); }
 
     void releaseAll() {
+        resume();
         RfbClient c = rfb;
-        if (c != null) for (int i = 0; i < held.size(); i++) c.key(held.valueAt(i), false);
+        if (c != null) releaseKeys(c);
         held.clear();
+        passed = 0;
+        keys.release();
         removeCallbacks(hold);
         stopFling();
         gestures.event(GestureEngine.CANCEL, android.os.SystemClock.uptimeMillis(), 0, xs, ys);
@@ -410,8 +604,11 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         softKeyboard = !softKeyboard;
         requestFocus();
         im.restartInput(this);
-        if (softKeyboard) im.showSoftInput(this, InputMethodManager.SHOW_FORCED);
-        else im.hideSoftInputFromWindow(getWindowToken(), 0);
+        if (softKeyboard) {
+            im.showSoftInput(this, InputMethodManager.SHOW_FORCED);
+            // With a keyboard attached Android may decide not to show one. Then this must not count as open.
+            postDelayed(() -> { if (softKeyboard && !keyboardShown) keyboardOff(); }, 1500);
+        } else im.hideSoftInputFromWindow(getWindowToken(), 0);
     }
 
     // Without the on-screen keyboard this is not a text field, so hardware keys arrive raw

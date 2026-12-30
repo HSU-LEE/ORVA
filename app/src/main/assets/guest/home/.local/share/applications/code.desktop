@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=VS Code
-TryExec=/usr/share/code/bin/code
-Exec=/usr/local/bin/code %F
-Icon=vscode
-Categories=Development;IDE;
-StartupWMClass=Code
-MimeType=text/plain;inode/directory;

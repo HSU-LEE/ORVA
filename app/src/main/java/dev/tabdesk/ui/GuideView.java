@@ -42,7 +42,8 @@ public class GuideView extends FrameLayout {
             new Step(R.string.t_pinch_four_fingers, R.string.t_opens_the_main_menu_spread_to, 4, 0, 0, 0.45f, false, Action.LAUNCHER.name()),
     };
 
-    private final LinearLayout row, left;
+    private final LinearLayout row;
+    private final Scroll left;
     private final TextView count, title, why, result, skip, prev, next;
     private final Pad pad;
     private Runnable onDone;
@@ -66,19 +67,21 @@ public class GuideView extends FrameLayout {
         result = Ui.bold(c, "", 17);
         result.setTextColor(Ui.ACCENT);
         result.setPadding(0, Ui.dp(c, 18), 0, Ui.dp(c, 18));
-        LinearLayout nav = new LinearLayout(c);
+        Flow nav = new Flow(c, 10);
         prev = Ui.button(c, c.getString(R.string.t_back), false, v -> go(at - 1));
         next = Ui.button(c, c.getString(R.string.t_next), false, v -> go(at + 1));
         skip = Ui.button(c, c.getString(R.string.t_skip), false, v -> finish());
         for (TextView b : new TextView[]{prev, next, skip}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(c, 48));
-            lp.rightMargin = Ui.dp(c, 10);
-            nav.addView(b, lp);
+            nav.addView(b, new android.view.ViewGroup.LayoutParams(-2, -2));
         }
-        left.addView(count); left.addView(title); left.addView(why); left.addView(result); left.addView(nav);
-        this.left = left;
+        left.addView(count); left.addView(title); left.addView(why); left.addView(result); left.addView(nav, new LinearLayout.LayoutParams(-1, -2));
+        // On a low screen, or with large text, the words scroll.
+        Scroll words = new Scroll(c);
+        words.setFillViewport(true);
+        words.addView(left, new LayoutParams(-1, -1));
+        this.left = words;
         pad = new Pad(c);
-        row.addView(left);
+        row.addView(words);
         row.addView(pad);
         addView(row, new LayoutParams(-1, -1));
         setVisibility(GONE);

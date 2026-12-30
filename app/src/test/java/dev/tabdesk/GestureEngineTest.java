@@ -101,6 +101,19 @@ public class GestureEngineTest {
     @Test public void swipeWithNaturalSpreadIsNotAPinch() { hand(3, -260, 40, 0.86f, 180); expect("point", "NEXT_WINDOW"); hand(4, 20, -260, 1.15f, 180); expect("point", "MAXIMIZE"); }
     @Test public void oneActionPerTouch() { hand(3, 0, -900, 0.4f, 400); assertEquals(1, log.stream().filter(s -> s.equals(s.toUpperCase())).count()); }
     @Test public void threeFingerDoubleTapUndoes() { hand(3, 0, 0, 1, 40); assertEquals(List.of("point"), log); t += 120; hand(3, 0, 0, 1, 40); expect("point", "UNDO"); hand(3, 0, 0, 1, 40); expect("point"); }
+    /** Real fingers drift while they lift one after the other. */
+    private void sloppyTap(int n) {
+        float[] xs = new float[n], ys = new float[n];
+        place(n, 0, 0, 1, xs, ys);
+        for (int k = 1; k <= n; k++) { g.event(GestureEngine.DOWN, t, k, xs, ys); t += 10; }
+        t += 40;
+        for (int k = n - 1; k >= 1; k--) { g.event(GestureEngine.UP, t, k, xs, ys); t += 8; xs[0] += 2; g.event(GestureEngine.MOVE, t, k, xs, ys); t += 8; }
+        g.event(GestureEngine.UP, t, 0, xs, ys);
+    }
+    @Test public void tapSurvivesUnevenLifting() {
+        sloppyTap(2); expect("point", "right");
+        sloppyTap(3); t += 110; sloppyTap(3); expect("point", "UNDO");
+    }
     @Test public void multiCanBeTurnedOff() { g.multi = false; hand(3, 0, -200, 1, 200); hand(4, 0, 0, 0.5f, 200); expect("point"); }
     @Test public void cancelReleasesTheButton() {
         g.mode = Mode.DRAG; float[] x = {0}, y = {0}; g.event(GestureEngine.DOWN, t, 1, x, y); x[0] = 50; g.event(GestureEngine.MOVE, t + 9, 1, x, y); g.event(GestureEngine.CANCEL, t + 20, 0, x, y);

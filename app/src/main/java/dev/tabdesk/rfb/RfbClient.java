@@ -19,11 +19,12 @@ import java.util.zip.Inflater;
  * RFB 3.8 client for a trusted local TigerVNC server. Uses raw pixels, which is the cheapest
  * choice over a unix socket. No Android dependencies, so it is tested against a real Xvnc.
  */
-public final class RfbClient {
+public class RfbClient {
     public interface Listener {
         void onSize(int w, int h);
         /** Pixels changed; read them with {@link #withFrame}. Called on the reader thread. */
         void onFrame();
+        /** Text was copied in the desktop; null if it was something else. */
         void onClipboard(String text);
         void onClosed(Throwable cause);
     }
@@ -94,15 +95,15 @@ public final class RfbClient {
         wantW = 0;
     }
 
-    public void setClipboard(String text) {
-        if (text == null || text.isEmpty() || text.equals(localClip)) return;
+    /** Offers text to the desktop. Before the server has said that it takes UTF-8, the offer waits. */
+    public synchronized void setClipboard(String text) {
+        if (text == null || text.isEmpty()) return;
         localClip = text;
-        if (extClip) outbox.add(clip(CLIP_NOTIFY | CLIP_TEXT, null));
-        else {
-            byte[] t = text.getBytes(StandardCharsets.ISO_8859_1);
-            outbox.add(ByteBuffer.allocate(8 + t.length).put((byte) 6).put(new byte[3]).putInt(t.length).put(t).array());
-        }
+        if (extClip) outbox.add(clip(CLIP_NOTIFY | CLIP_TEXT, null)); else offerWaits = true;
     }
+    /** Text both sides already have, so that connecting again does not replace what was copied in the desktop. */
+    public synchronized void assumeClipboard(String text) { localClip = text; }
+    private boolean offerWaits;
 
     // ---- protocol ----
 
@@ -227,11 +228,15 @@ public final class RfbClient {
         ByteBuffer b = ByteBuffer.wrap(body(-len));
         int flags = b.getInt();
         if ((flags & CLIP_CAPS) != 0) {
-            extClip = true;
             int actions = CLIP_CAPS | CLIP_REQUEST | CLIP_NOTIFY | CLIP_PROVIDE | CLIP_TEXT;
             outbox.add(clip(actions, ByteBuffer.allocate(4).putInt(1 << 20).array()));
+            synchronized (this) {
+                extClip = true;
+                if (offerWaits) { offerWaits = false; outbox.add(clip(CLIP_NOTIFY | CLIP_TEXT, null)); }
+            }
         } else if ((flags & CLIP_NOTIFY) != 0) {
             if ((flags & CLIP_TEXT) != 0) outbox.add(clip(CLIP_REQUEST | CLIP_TEXT, null));
+            else { localClip = null; listener.onClipboard(null); } // a picture, or nothing
         } else if ((flags & CLIP_PEEK) != 0) {
             outbox.add(clip(CLIP_NOTIFY | (localClip == null ? 0 : CLIP_TEXT), null));
         } else if ((flags & CLIP_REQUEST) != 0) {

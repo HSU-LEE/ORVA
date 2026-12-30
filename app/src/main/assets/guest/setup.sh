@@ -7,7 +7,12 @@ MARK=/var/lib/tabdesk; mkdir -p "$MARK"
 G=/usr/local/share/tabdesk
 ARCH=$(dpkg --print-architecture)
 N=0
-APT="apt-get -y -o Dpkg::Use-Pty=0 -o Acquire::Retries=5 -o Dpkg::Options::=--force-confold"
+# Progress lines for the app, through a channel of their own: apt closes the one it is given for the programs
+# it starts, and package scripts that print something would then fail.
+exec 9> >(exec grep --line-buffered -E '^(dl|pm)status:')
+# The base system comes without manual pages; some packages, Java among them, fail if the folder is missing.
+mkdir -p /usr/share/man/man1 /usr/share/man/man7
+APT="apt-get -y -o APT::Status-Fd=9 -o Dpkg::Use-Pty=0 -o Acquire::Retries=5 -o Dpkg::Options::=--force-confold"
 say() { echo "@@STEP $N $TOTAL $*"; }
 inst() { $APT install --no-install-recommends "$@"; }
 stage() { # name, label, function
@@ -55,7 +60,6 @@ deb https://deb.debian.org/debian trixie main contrib
 deb https://deb.debian.org/debian trixie-updates main contrib
 deb https://security.debian.org/debian-security trixie-security main contrib
 S
-  dpkg --configure -a
   $APT update
   inst locales git ripgrep python3 python3-pip python3-venv build-essential openssh-client \
     curl wget nano vim-tiny less procps psmisc unzip zip file jq bash-completion tzdata xdg-utils
@@ -64,7 +68,7 @@ S
   sudoers
   scripts
   shell_rc
-  chown -R 1000:1000 /home/dev
+  chown -R 1000:1000 /home/dev/
 }
 node_js() {
   curl -fsSL --retry 5 https://deb.nodesource.com/gpgkey/nodesource.gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/nodesource.gpg
@@ -85,19 +89,48 @@ claude_code() {
   claude_works
 }
 desktop() {
+  $APT update
   inst tigervnc-standalone-server xauth x11-xserver-utils xclip dbus dbus-x11 at-spi2-core \
     xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfconf thunar xfce4-terminal mousepad \
     xfce4-whiskermenu-plugin gvfs libglib2.0-bin arc-theme elementary-xfce-icon-theme fonts-noto-cjk fonts-noto-core fonts-noto-color-emoji xfce4-docklike-plugin \
     fcitx5 fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-config-qt
 }
 gestures() { $APT update; inst xdotool wmctrl x11-utils xfce4-docklike-plugin fonts-noto-cjk fonts-noto-core; }
-browser() {
-  $APT update
-  inst firefox-esr
-  local l=${ORVA_LOCALE:-en_US}; inst "firefox-esr-l10n-${l%%_*}" || inst "firefox-esr-l10n-${l,,}" || true
-  # User namespaces are unavailable to Android apps, so the content sandbox cannot start.
-  mkdir -p /etc/firefox-esr
-  echo 'pref("security.sandbox.content.level", 0); pref("intl.locale.requested", "");' > /etc/firefox-esr/tabdesk.js
+sound() { $APT update; inst pulseaudio python3-gi gir1.2-glib-2.0; } # and notifications
+browser() { $APT update; inst firefox-esr; }
+firefox_config() { # rewritten on every setup run
+  command -v firefox-esr >/dev/null || return 0
+  local l=${ORVA_LOCALE:-en_US}
+  case $l in en_*) ;; *) inst "firefox-esr-l10n-${l%%_*}" || inst "firefox-esr-l10n-$(tr '[:upper:]_' '[:lower:]-' <<< "$l")" || true;; esac
+  mkdir -p /etc/firefox-esr; rm -f /etc/firefox-esr/tabdesk.js
+  cat > /etc/firefox-esr/orva.js <<'J'
+// User namespaces are unavailable to Android apps, so the content sandbox cannot start.
+pref("security.sandbox.content.level", 0);
+pref("intl.locale.requested", "");
+// Android ends an app's programs above 32 processes; by default one page can need 20 of them.
+pref("fission.autostart", false);
+pref("dom.ipc.processCount", 1);
+pref("dom.ipc.processPrelaunch.enabled", false);
+pref("browser.tabs.remote.separatePrivilegedContentProcess", false);
+pref("browser.tabs.remote.separatePrivilegedMozillaWebContentProcess", false);
+pref("extensions.webextensions.remote", false);
+pref("media.rdd-process.enabled", false);
+pref("network.process.enabled", false);
+pref("media.utility-process.enabled", false);
+J
+}
+vscode_language() { # the display language is an extension; without network it is tried again next time
+  [ -x /usr/share/code/bin/code ] || return 0
+  local l=${ORVA_LOCALE:-en_US} p; case $l in ko_*) p=ko;; ja_*) p=ja;; zh_TW|zh_HK) p=zh-hant;; zh_*) p=zh-hans;; es_*) p=es;; fr_*) p=fr;; de_*) p=de;; pt_*) p=pt-BR;; esac
+  as_dev python3 - "${p:-en}" <<'P'
+import json, os, re, sys
+f = os.path.expanduser('~/.vscode/argv.json'); d = {}
+try: d = json.loads(re.sub(r'^\s*//.*$', '', open(f, encoding='utf-8').read(), flags=re.M) or '{}')
+except (OSError, ValueError): pass
+d['locale'] = {'zh-hans': 'zh-cn', 'zh-hant': 'zh-tw', 'pt-BR': 'pt-br'}.get(sys.argv[1], sys.argv[1]); d.setdefault('enable-crash-reporter', False)
+os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(d, open(f, 'w', encoding='utf-8'), indent=2)
+P
+  [ -z "$p" ] || as_dev timeout 120 /usr/share/code/bin/code --no-sandbox --install-extension "MS-CEINTL.vscode-language-pack-$p" || true
 }
 vscode() {
   curl -fsSL --retry 5 https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor --yes -o /usr/share/keyrings/microsoft.gpg
@@ -106,9 +139,12 @@ vscode() {
   $APT update; inst code
   [ -x /usr/share/code/bin/code ]
 }
+java_packages() { dpkg-query -W -f '${Package}\n' '*-jdk-headless' '*-jre-headless' ca-certificates-java java-common 2>/dev/null | sort || true; } # none at all is an answer, too
 java_ok() { local j; for j in /usr/lib/jvm/java-*/bin/java; do timeout 60 "$j" "$@" -version && return 0; done; return 1; }
 java_jdk() {
-  local log=/home/dev/java-install.log o good=
+  local log=/home/dev/java-install.log o good= had
+  # A JDK the person installed themselves is not ours to remove. Only complete ones count: the rest is left over from a run that was cut off.
+  had=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' '*-jdk-headless' '*-jre-headless' ca-certificates-java java-common 2>/dev/null | sed -n 's/^ii  *//p' | sort || true)
   $APT update # the lists are gone after an earlier completed setup
   inst default-jdk-headless && java_ok && return 0
   unset JAVA_TOOL_OPTIONS # the options below must be judged on their own
@@ -128,9 +164,10 @@ java_jdk() {
     fi
   fi
   # Leave no half-installed packages behind: they would break every later apt command.
-  local bad; bad=$(dpkg-query -W -f '${Package}\n' '*-jdk-headless' '*-jre-headless' ca-certificates-java java-common 2>/dev/null) || true
+  local bad; bad=$(comm -13 <(echo "$had") <(java_packages))
   tail -c 3000 $log
-  dpkg --purge --force-all $bad >> $log 2>&1 || true
+  # shellcheck disable=SC2086
+  [ -z "$bad" ] || dpkg --purge --force-all $bad >> $log 2>&1 || true
   dpkg --configure -a >> $log 2>&1 || true
   return 1
 }
@@ -142,25 +179,38 @@ claude_app() {
   # Without the recommended QEMU packages: Cowork needs hardware virtualization, which apps cannot use here.
   $APT update; inst claude-desktop gnome-keyring libayatana-appindicator3-1 libasound2t64 socat exo-utils
   mkdir -p /home/dev/.local/share/applications
-  sed 's#^Exec=claude-desktop#Exec=/usr/local/bin/claude-desktop#' /usr/share/applications/com.anthropic.Claude.desktop > /home/dev/.local/share/applications/com.anthropic.Claude.desktop
+  sed 's#^Exec=claude-desktop#Exec=/usr/local/bin/claude-desktop#' /usr/share/applications/com.anthropic.Claude.desktop > /home/dev/.local/share/applications/com.anthropic.Claude.desktop || true # the session makes it again
 }
 finish() {
   scripts; sudoers; shell_rc
   language
-  $APT update; input_method
-  mkdir -p /home/dev/projects /home/dev/Desktop /home/dev/tablet
+  $APT update; input_method; firefox_config; vscode_language
+  mkdir -p /home/dev/projects /home/dev/device
   # Keep anything the user already changed. The look itself is refreshed by session.sh.
-  cp -rnT "$G/home" /home/dev || true
+  cp -rn "$G/home/." /home/dev/ 2>/dev/null || true # the slash: /home/dev may be a link
   rm -f /home/dev/dock.rc
-  chown -R 1000:1000 /home/dev
+  chown -R 1000:1000 /home/dev/
   apt-get clean; rm -rf /var/lib/apt/lists/*
 }
 
 has() { [[ ",${ORVA_PARTS-claude,browser,vscode,java}," == *",$1,"* ]]; }
+# A run that was cut off leaves half unpacked packages, and then every later one refuses to start.
+dpkg --configure -a || true
+broken=$(dpkg-query -W -f '${db:Status-Eflag} ${Package}\n' | sed -n 's/^reinstreq //p')
+# shellcheck disable=SC2086
+[ -z "$broken" ] || { $APT update; $APT install --reinstall $broken; }
+$APT -f install || true
+# A mark is only worth something while its program is there; versions before 2.0 set some too early.
+command -v firefox-esr >/dev/null || rm -f "$MARK/browser"
+[ -x /usr/bin/claude-desktop ] || rm -f "$MARK/claudeapp"
+command -v xdotool >/dev/null || rm -f "$MARK/gestures"
+command -v Xvnc >/dev/null || rm -f "$MARK/desktop"
+command -v pulseaudio >/dev/null || rm -f "$MARK/sound"
+[ -x /usr/share/code/bin/code ] || rm -f "$MARK/vscode"
 # Order matters: what is needed for a first look comes first, optional programs after it.
-LIST=(base node desktop gestures)
+LIST=(base node desktop gestures sound)
 has claude && LIST+=(claude claudeapp)
-has browser && LIST+=(browser)
+{ has browser || has claude; } && LIST+=(browser) # signing in to Claude needs one
 has vscode && LIST+=(vscode)
 has java && LIST+=(java)
 LIST+=(finish)

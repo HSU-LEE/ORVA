@@ -228,3 +228,120 @@ Nome e conta
 Vale na próxima inicialização
 Mostrar a configuração inicial
 Permitir
+Longo demais para copiar para o Android
+Conclua a instalação primeiro.
+Manter a tela ligada
+A tela não apaga enquanto você usa a área de trabalho. Gasta mais bateria
+Para entrar no Claude é preciso o navegador
+Notificações da área de trabalho
+Atalhos de teclado
+⌘ é a tecla de comando: Windows ou Cmd
+Edição
+Trocar idioma de entrada
+Som e notificações
+Buscar
+Central de controle
+Próxima janela do programa
+Ocultar programa
+Ocultar outros
+Forçar encerramento
+Próxima área de trabalho
+Área de trabalho anterior
+Nova área de trabalho
+Mover janela para a próxima área
+Mover janela para a área anterior
+Recortar
+Refazer
+Selecionar tudo
+Salvar
+Localizar
+Nova guia
+Nova janela
+Fechar guia
+Histórico da área de transferência
+Emojis
+Capturar a tela
+Capturar uma área
+Capturar a janela
+Programas, arquivos, comandos, cálculos
+Pesquisar “%1$s” na web
+Copiar o resultado
+Mecanismo de busca
+Cores noturnas
+Menos luz azul na área de trabalho
+Das 21h às 7h
+Não perturbe
+Brilho
+Volume
+Memória %1$s · %2$s livres · Processos %3$s
+Nada de novo
+Limpar tudo
+Nada copiado ainda. O histórico some ao fechar o app.
+Desenhe uma moldura na área
+Não foi possível salvar a imagem
+Copiada e salva em Pictures
+Abrir
+Compartilhar
+Não foi possível compartilhar. Verifique a permissão de arquivos.
+Área de trabalho %1$d
+Fechar esta área
+Pode haver seis áreas de trabalho
+Cantos da tela
+Leve o ponteiro a um canto
+Funciona com mouse, touchpad ou caneta
+Superior esquerdo
+Superior direito
+Inferior esquerdo
+Inferior direito
+Voltar
+Ligado
+Desligado
+Fazer backup
+Salva projetos, documentos e ajustes na pasta ORVA do dispositivo
+Os logins ficam de fora. Senhas ou chaves nos seus projetos também são salvas, e outros apps com acesso a arquivos podem lê-las.
+Restaurar backup
+Usa o backup mais recente. Projetos e documentos mais novos são mantidos. Os ajustes vêm do backup; os atuais ficam como “.before-restore”.
+Backup feito: %1$s
+Restaurado: %1$s
+Não foi possível concluir o backup
+Primeiro inicie a área de trabalho
+Teclas modificadoras, atalhos, repetição, abreviações, idiomas
+Teclas modificadoras
+Por exemplo, para trocar de idioma ou como Ctrl
+Sem alteração
+Comando
+Repetição de teclas
+Atraso até repetir
+Velocidade de repetição
+Curto
+Normal
+Longo
+Muito longo
+Lenta
+Rápida
+Ferramentas de digitação
+Substituição de texto
+Transforma abreviações em texto longo
+Digite a abreviação e um espaço. Funciona com teclado físico em letras latinas.
+Abreviação
+Texto completo
+Pelo menos dois caracteres, sem espaços
+Adicionar
+Excluir
+Teclas acima do teclado na tela
+Escolha as teclas: Esc, setas, símbolos
+Buscar e abrir
+Áreas de trabalho
+Ferramentas
+Pressione o novo atalho
+Este atalho era de “%1$s”
+Padrão
+Atalhos com ⌘
+O Android retém as combinações com ⌘, por isso é preciso um ajuste
+1: Ative “Atalhos com ⌘” nos ajustes de acessibilidade.\n2: Use o Caps Lock como tecla de comando. Não exige permissão.
+Recebe teclas somente enquanto a área de trabalho do ORVA está à frente. Não lê a tela, e as teclas de outros apps passam sem alteração.
+Se o botão estiver cinza: Configurações do Android › Apps › ORVA › menu no canto superior direito › “Permitir configurações restritas”.
+Ajustes de acessibilidade
+Usar Caps Lock
+O Caps Lock agora é a tecla de comando
+O Android retém as combinações com ⌘. O Caps Lock pode ser a tecla de comando: Caps Lock + Espaço pesquisa, por exemplo.\n\nEm “Teclas modificadoras” você pode escolher Alt ou desfazer.

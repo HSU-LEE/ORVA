@@ -36,6 +36,12 @@ public class AppDrawer extends FrameLayout {
     private final Adapter adapter = new Adapter();
     private final Runnable onClose;
 
+    private GridView grid;
+    /** The list of apps runs on behind the navigation bar. */
+    @Override public void setPadding(int l, int t, int r, int b) {
+        super.setPadding(l, t, r, 0);
+        if (grid != null) grid.setPadding(0, Ui.dp(getContext(), 20), 0, b + Ui.dp(getContext(), 40));
+    }
     public AppDrawer(Context c, Runnable onClose) {
         super(c);
         this.onClose = onClose;
@@ -55,15 +61,24 @@ public class AppDrawer extends FrameLayout {
         search.setTextSize(16);
         search.setPadding(Ui.dp(c, 20), 0, Ui.dp(c, 20), 0);
         search.setBackground(Ui.shape(c, Ui.GLASS, 24));
-        top.addView(search, new LinearLayout.LayoutParams(Ui.dp(c, 300), Ui.dp(c, 48)));
+        boolean narrow = c.getResources().getConfiguration().screenWidthDp < 640;
+        if (!narrow) top.addView(search, new LinearLayout.LayoutParams(Ui.dp(c, 300), Ui.dp(c, 48)));
         TextView x = Ui.button(c, c.getString(R.string.t_close), false, v -> hide());
         LinearLayout.LayoutParams xp = new LinearLayout.LayoutParams(-2, Ui.dp(c, 48));
         xp.leftMargin = Ui.dp(c, 12);
         top.addView(x, xp);
         col.addView(top);
-        GridView grid = new GridView(c);
+        if (narrow) {
+            col.setPadding(Ui.dp(c, 20), Ui.dp(c, 20), Ui.dp(c, 20), 0);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Ui.dp(c, 48));
+            sp.topMargin = Ui.dp(c, 14);
+            col.addView(search, sp);
+        }
+        grid = new GridView(c);
+        grid.setVerticalFadingEdgeEnabled(true);
+        grid.setFadingEdgeLength(Ui.dp(c, 24));
         grid.setNumColumns(GridView.AUTO_FIT);
-        grid.setColumnWidth(Ui.dp(c, 116));
+        grid.setColumnWidth(Ui.dp(c, narrow ? 84 : 116));
         grid.setVerticalSpacing(Ui.dp(c, 8));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setSelector(Ui.clear());
@@ -99,7 +114,7 @@ public class AppDrawer extends FrameLayout {
                 a.info = r;
                 found.add(a);
             }
-            Collator k = Collator.getInstance(Locale.KOREAN);
+            Collator k = Collator.getInstance(getResources().getConfiguration().getLocales().get(0));
             found.sort((a, b) -> k.compare(a.name, b.name));
             post(() -> { all.clear(); all.addAll(found); filter(); });
             for (App a : found) { a.icon = a.info.loadIcon(pm); }

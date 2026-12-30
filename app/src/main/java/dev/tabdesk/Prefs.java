@@ -37,7 +37,7 @@ public final class Prefs {
     public static Context localized(Context base) {
         String tag = base.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", "");
         if (tag.isEmpty()) return base;
-        Configuration conf = new Configuration(base.getResources().getConfiguration());
+        Configuration conf = new Configuration(); // only the language: everything else keeps following the device
         conf.setLocale(Locale.forLanguageTag(tag));
         return base.createConfigurationContext(conf);
     }
@@ -45,6 +45,10 @@ public final class Prefs {
     /** The desktop's locale name, e.g. ko_KR. Languages without a region get their usual one. */
     public static String posix(Locale l) {
         String lang = l.getLanguage(), region = l.getCountry();
+        String[] known = java.util.Map.of("ko", "KR", "ja", "JP", "zh", "CN TW HK SG", "vi", "VN", "pt", "BR PT", "de", "DE AT CH BE LU LI IT", "fr", "FR CA BE CH LU",
+                "en", "US GB CA AU IN IE NZ ZA SG PH HK NG", "es", "ES MX AR CO CL PE VE EC GT CU BO DO HN PY SV NI CR PA UY PR US").getOrDefault(lang, region).split(" ");
+        // A Korean tablet can well be set to another region; Debian has no such locale, and everything would be English.
+        if (!java.util.Arrays.asList(known).contains(region)) region = "";
         if (region.length() != 2) region = java.util.Map.of("ko", "KR", "ja", "JP", "zh", "CN", "es", "ES", "fr", "FR", "de", "DE", "pt", "BR", "en", "US", "vi", "VN").getOrDefault(lang, "");
         return lang.length() == 2 && region.length() == 2 ? lang + "_" + region : "en_US";
     }
@@ -79,6 +83,8 @@ public final class Prefs {
         String s = "theme=" + (light() ? "light" : "dark") + "\naccent=" + String.format(Locale.ROOT, "%06x", accent() & 0xffffff) + "\npaper=" + paper()
                 + "\ndock=" + DOCKS[num("dock", 0, 3)] + "\ndockhide=" + HIDES[num("dockhide", 1, 3)] + "\nbuttons=" + (on("buttonsRight", false) ? "right" : "left")
                 + "\neffects=" + (on("effects", true) ? 1 : 0) + "\nclock=" + (clock24() ? 24 : 12) + "\ninputs=" + inputs() + "\n";
+        String b = dev.tabdesk.linux.LinuxService.batteryState(c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)));
+        if (b != null) s += "battery=" + b.replace(" ", "\ncharging=") + "\n";
         Files.write(new File(run, "settings").toPath(), s.getBytes(StandardCharsets.UTF_8));
     }
 }

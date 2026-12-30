@@ -7,7 +7,9 @@ package dev.tabdesk.gesture;
  */
 public final class GestureEngine {
     public enum Mode { SCROLL, DRAG, TRACKPAD }
-    public enum Action { SWITCHER, SHOW_DESKTOP, NEXT_WINDOW, PREV_WINDOW, COPY, PASTE, UNDO, SNAP_LEFT, SNAP_RIGHT, MAXIMIZE, MINIMIZE, LAUNCHER }
+    public enum Action { SWITCHER, SHOW_DESKTOP, NEXT_WINDOW, PREV_WINDOW, COPY, PASTE, UNDO, SNAP_LEFT, SNAP_RIGHT, MAXIMIZE, MINIMIZE, LAUNCHER,
+        // Not made by a gesture of their own, but any gesture or screen corner can be given one of these.
+        SEARCH, CONTROL, SPACE_NEXT, SPACE_PREV, SHOT, SHOT_AREA, CLIPS, EMOJI, HIDE }
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
 
     public interface Out {
@@ -104,6 +106,7 @@ public final class GestureEngine {
         float dx = x - startX, dy = y - startY, dist = (float) Math.hypot(dx, dy);
         switch (state) {
             case WAIT:
+                if (fingers < most) return; // fingers never lift together; what is left of a tap is not a movement
                 if (fingers >= 3) { window(dx, dy); return; }
                 if (fingers == 2) {
                     float grown = Math.abs(spread - startSpread) * 2;

@@ -29,12 +29,15 @@ public class SwitcherView extends FrameLayout {
         void focus(Win w);
         void close(Win w);
         void dismissed();
+        /** "new", "remove" or the number of a desktop, from 0. */
+        void space(String to);
     }
 
     private final Host host;
     private final LinearLayout row;
     private final HorizontalScrollView scroller;
     private final TextView empty;
+    private final LinearLayout spaces;
     // Covered windows cannot be photographed, so remember how each looked when last visible.
     private final LruCache<Long, Bitmap> shots = new LruCache<>(16);
     private boolean fresh, closing;
@@ -63,7 +66,38 @@ public class SwitcherView extends FrameLayout {
         addView(hint, hp);
         empty = Ui.bold(c, c.getString(R.string.t_no_open_windows), 22);
         addView(empty, new LayoutParams(-2, -2, Gravity.CENTER));
+        spaces = new LinearLayout(c);
+        spaces.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams sp = new LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        sp.topMargin = Ui.dp(c, 24);
+        HorizontalScrollView run = new HorizontalScrollView(c);
+        run.setHorizontalScrollBarEnabled(false);
+        run.addView(spaces);
+        addView(run, sp);
         setVisibility(GONE);
+    }
+    /** The desktops there are, the one in view first counted from 0. */
+    public void spaces(int now, int count) {
+        Context c = getContext();
+        spaces.removeAllViews();
+        for (int i = 0; i < count; i++) {
+            int k = i;
+            chip(String.valueOf(i + 1), c.getString(R.string.s_desktop_n, i + 1), i == now, () -> { if (k != now) host.space(String.valueOf(k)); else hide(); });
+        }
+        if (count < 6) chip("＋", c.getString(R.string.c_space_new), false, () -> host.space("new"));
+        if (count > 1) chip("－", c.getString(R.string.s_space_remove), false, () -> host.space("remove"));
+    }
+    private void chip(String s, String name, boolean on, Runnable r) {
+        Context c = getContext();
+        TextView t = Ui.text(c, s, 16, on ? Ui.INK : Ui.TEXT);
+        t.setGravity(Gravity.CENTER);
+        t.setContentDescription(name);
+        t.setTooltipText(name);
+        t.setBackground(Ui.pressable(c, on ? Ui.TEXT : Ui.GLASS, 14));
+        t.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 56), Ui.dp(c, 44));
+        lp.leftMargin = lp.rightMargin = Ui.dp(c, 5);
+        spaces.addView(t, lp);
     }
 
     public boolean open() { return getVisibility() == VISIBLE && !closing; }

@@ -228,3 +228,120 @@ Name und Account
 Gilt ab dem nächsten Start
 Einrichtung erneut anzeigen
 Erlauben
+Zu lang, um nach Android kopiert zu werden
+Schließe zuerst die Installation ab.
+Bildschirm eingeschaltet lassen
+Der Bildschirm bleibt an, solange du den Desktop nutzt. Verbraucht mehr Akku
+Für die Anmeldung bei Claude wird der Browser benötigt
+Desktop-Benachrichtigungen
+Tastaturkürzel
+⌘ ist die Befehlstaste: Windows oder Cmd
+Bearbeiten
+Eingabesprache wechseln
+Ton und Benachrichtigungen
+Suchen
+Kontrollzentrum
+Nächstes Fenster des Programms
+Programm ausblenden
+Andere ausblenden
+Sofort beenden
+Nächster Schreibtisch
+Vorheriger Schreibtisch
+Neuer Schreibtisch
+Fenster auf nächsten Schreibtisch
+Fenster auf vorherigen Schreibtisch
+Ausschneiden
+Wiederholen
+Alles auswählen
+Speichern
+Im Dokument suchen
+Neuer Tab
+Neues Fenster
+Tab schließen
+Zwischenablage-Verlauf
+Emoji
+Bildschirm aufnehmen
+Bereich aufnehmen
+Fenster aufnehmen
+Programme, Dateien, Befehle, Rechnen
+Im Web nach „%1$s“ suchen
+Ergebnis kopieren
+Suchmaschine
+Nachtfarben
+Weniger blaues Licht vom Desktop
+21 bis 7 Uhr
+Nicht stören
+Helligkeit
+Lautstärke
+Speicher %1$s · %2$s frei · Prozesse %3$s
+Nichts Neues
+Alle löschen
+Noch nichts kopiert. Der Verlauf verschwindet, wenn die App endet.
+Rahmen um den Bereich ziehen
+Bild konnte nicht gesichert werden
+Kopiert und in Pictures gesichert
+Öffnen
+Teilen
+Teilen nicht möglich. Dateiberechtigung prüfen.
+Schreibtisch %1$d
+Diesen Schreibtisch schließen
+Höchstens sechs Schreibtische
+Bildschirmecken
+Zeiger in eine Ecke schieben
+Mit Maus, Touchpad oder Stift
+Oben links
+Oben rechts
+Unten links
+Unten rechts
+Zurück
+Ein
+Aus
+Sichern
+Sichert Projekte, Dokumente und Einstellungen im Ordner ORVA des Geräts
+Anmeldungen bleiben außen vor. Passwörter oder Schlüssel in Projekten werden mitgesichert und sind für Apps mit Dateizugriff lesbar.
+Aus Sicherung wiederherstellen
+Nutzt die neueste Sicherung. Neuere Projekte und Dokumente bleiben erhalten. Einstellungen kommen aus der Sicherung; die jetzigen bleiben als „.before-restore“.
+Gesichert: %1$s
+Wiederhergestellt: %1$s
+Sicherung konnte nicht abgeschlossen werden
+Zuerst den Desktop starten
+Sondertasten, Kurzbefehle, Wiederholung, Kürzel, Sprachen
+Sondertasten
+Zum Beispiel für den Sprachwechsel oder als Strg
+Unverändert
+Befehl
+Tastenwiederholung
+Verzögerung
+Geschwindigkeit
+Kurz
+Normal
+Lang
+Sehr lang
+Langsam
+Schnell
+Eingabehilfen
+Textersetzung
+Macht aus Kürzeln längeren Text
+Kürzel tippen, dann Leertaste. Mit echter Tastatur bei lateinischer Eingabe.
+Kürzel
+Ganzer Text
+Mindestens zwei Zeichen, ohne Leerzeichen
+Hinzufügen
+Löschen
+Tasten über der Bildschirmtastatur
+Wähle die Tasten: Esc, Pfeile, Zeichen
+Suchen und öffnen
+Schreibtische
+Werkzeuge
+Neuen Kurzbefehl drücken
+Dieser Kurzbefehl gehörte zu „%1$s“
+Standard
+⌘-Kurzbefehle
+Android behält ⌘-Kombinationen für sich, daher ist eine Einstellung nötig
+1: „⌘-Kurzbefehle“ in den Bedienungshilfen einschalten.\n2: Feststelltaste als Befehlstaste nutzen. Dafür ist keine Berechtigung nötig.
+Erhält Tasteneingaben nur, solange der ORVA-Desktop vorn ist. Liest nicht den Bildschirm; Tasten in anderen Apps gehen unverändert weiter.
+Ist der Schalter grau: Android-Einstellungen › Apps › ORVA › Menü oben rechts › „Eingeschränkte Einstellungen zulassen“.
+Bedienungshilfen
+Feststelltaste nutzen
+Die Feststelltaste ist jetzt die Befehlstaste
+Android behält ⌘-Kombinationen für sich. Stattdessen kann die Feststelltaste die Befehlstaste sein: Feststelltaste + Leertaste sucht.\n\nUnter „Sondertasten“ kannst du Alt wählen oder es zurücknehmen.

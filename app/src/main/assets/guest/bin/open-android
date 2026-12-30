@@ -1,4 +1,4 @@
 #!/bin/sh
 # Hands a link to the tablet's own browser. The app polls this folder.
-case "$1" in http://*|https://*) ;; *) echo "http(s) 주소만 열 수 있습니다" >&2; exit 1;; esac
+case "$1" in http://*|https://*) ;; *) echo "open-android: only http and https addresses can be opened" >&2; exit 1;; esac
 t=$(mktemp /run/tabdesk/open/.XXXXXX) && printf '%s' "$1" > "$t" && mv "$t" "/run/tabdesk/open/$(date +%s%N).url"
