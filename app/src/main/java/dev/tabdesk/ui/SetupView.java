@@ -40,11 +40,10 @@ public class SetupView extends FrameLayout {
         scroll = new ScrollView(c);
         scroll.setFillViewport(true);
         FrameLayout mid = new FrameLayout(c);
-        content = new LinearLayout(c);
-        content.setOrientation(LinearLayout.VERTICAL);
+        content = new Column(c, 640);
         content.setGravity(Gravity.CENTER);
         content.setPadding(Ui.dp(c, 24), Ui.dp(c, 28), Ui.dp(c, 24), Ui.dp(c, 16));
-        mid.addView(content, new LayoutParams(Math.min(Ui.dp(c, 640), c.getResources().getDisplayMetrics().widthPixels), -1, Gravity.CENTER_HORIZONTAL));
+        mid.addView(content, new LayoutParams(-1, -1, Gravity.CENTER_HORIZONTAL));
         scroll.addView(mid, new LayoutParams(-1, -1));
         col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         FrameLayout foot = new FrameLayout(c);
@@ -64,6 +63,10 @@ public class SetupView extends FrameLayout {
 
     public boolean open() { return getVisibility() == VISIBLE; }
     public void start(int page) {
+        animate().cancel(); // leaving had faded it out
+        setAlpha(1);
+        setScaleX(1);
+        setScaleY(1);
         setVisibility(VISIBLE);
         bringToFront();
         at = Math.max(0, Math.min(page, pages.count() - 1));

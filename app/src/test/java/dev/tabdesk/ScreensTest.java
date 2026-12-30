@@ -102,6 +102,80 @@ public class ScreensTest {
         shot(a, "toolbar");
         assertTrue(((View) f.get(a)).getWidth() <= a.getWindow().getDecorView().getWidth());
     }
+    /** Setup shown a second time must be visible, and survive the restart that a theme or language choice causes. */
+    @Test public void setupAgain() throws Exception {
+        wizard("again");
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        MainActivity a = c.get();
+        for (int round = 0; round < 2; round++) {
+            tap(a, R.string.t_settings); tap(a, R.string.s_setup_again);
+            View start = find(a.getWindow().getDecorView(), a.getString(R.string.s_start_now));
+            assertNotNull(start);
+            for (View v = start; v.getParent() instanceof View; v = (View) v.getParent()) assertEquals(1f, v.getAlpha(), 0.01f);
+            if (round == 0) for (int i = 0; i < 8; i++) tap(a, i == 0 ? R.string.s_start_now : R.string.t_continue);
+        }
+        c.recreate(); ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertNotNull(find(c.get().getWindow().getDecorView(), c.get().getString(R.string.s_start_now)));
+    }
+    @Test @Config(qualifiers = "ko-rKR-w411dp-h891dp-port-xhdpi") public void narrowPages() throws Exception {
+        p.edit().putBoolean("setupDone", true).putInt("theme", 2).commit();
+        MainActivity a = open();
+        tap(a, R.string.t_settings); shot(a, "narrow-settings");
+        View close = find(a.getWindow().getDecorView(), a.getString(R.string.t_close)); int[] at = new int[2]; close.getLocationInWindow(at);
+        assertTrue(at[0] >= 0 && at[0] + close.getWidth() <= a.getWindow().getDecorView().getWidth());
+        View accent = find(a.getWindow().getDecorView(), a.getString(R.string.t_accent_color)); assertEquals(1, ((TextView) accent).getLineCount());
+        tap(a, R.string.t_customize_gestures);
+        a.onWindowFocusChanged(true); // what closing a dialog does
+        assertNotNull("thrown back to the first page", find(a.getWindow().getDecorView(), a.getString(R.string.t_three_fingers)));
+        tap(a, R.string.t_close);
+        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("openDrawer"); m.setAccessible(true); m.invoke(a); shot(a, "narrow-drawer");
+        close = find(a.getWindow().getDecorView(), a.getString(R.string.t_close)); close.getLocationInWindow(at);
+        assertTrue(at[0] + close.getWidth() <= a.getWindow().getDecorView().getWidth());
+    }
+    @Test public void oldScreenDoesNotSilenceTheNewOne() {
+        dev.tabdesk.linux.LinuxService.Observer x = open(), y = open();
+        dev.tabdesk.linux.LinuxService.observe(y); dev.tabdesk.linux.LinuxService.unobserve(x);
+        assertNotNull(org.robolectric.util.ReflectionHelpers.getStaticField(dev.tabdesk.linux.LinuxService.class, "observer"));
+    }
+    @Test public void everyState() throws Exception {
+        p.edit().putBoolean("setupDone", true).putInt("theme", 2).commit();
+        MainActivity a = open();
+        dev.tabdesk.linux.LinuxService.State[] all = dev.tabdesk.linux.LinuxService.State.values();
+        for (dev.tabdesk.linux.LinuxService.State s : all) {
+            a.onLinux(s, 4, 9, s == dev.tabdesk.linux.LinuxService.State.OFF ? "" : s == dev.tabdesk.linux.LinuxService.State.FAILED ? a.getString(R.string.t_no_internet_connection_turn_on_wi) : a.getString(R.string.step_desktop));
+            shot(a, "state-" + s.name().toLowerCase(Locale.ROOT));
+        }
+        a.onLinux(dev.tabdesk.linux.LinuxService.State.OFF, 0, 0, "killed"); shot(a, "state-killed");
+        a.run(Keys.Cmd.HELP); shot(a, "shortcuts");
+    }
+    @Test public void tools() throws Exception {
+        p.edit().putBoolean("setupDone", true).putInt("theme", 2).putString("snippets", ";mail\tme@example.com\n;hi\tHello\\nthere\n").commit();
+        MainActivity a = open();
+        dev.tabdesk.linux.LinuxService.NOTICES.clear();
+        dev.tabdesk.linux.LinuxService.NOTICES.add(new dev.tabdesk.ui.PanelView.Notice("Claude", "작업이 끝났습니다", 1767000000000L));
+        a.run(Keys.Cmd.CONTROL); shot(a, "panel"); a.onBackPressed();
+        a.run(Keys.Cmd.SEARCH);
+        android.widget.EditText f = field(a.root); f.setText("(12+30)*2"); shot(a, "search-sum"); f.setText("캡처"); shot(a, "search"); a.onBackPressed();
+        Tools.remember("git commit -m \"first\""); Tools.remember("https://debian.org"); a.run(Keys.Cmd.CLIPS); shot(a, "clips"); a.onBackPressed();
+        a.run(Keys.Cmd.EMOJI); shot(a, "emoji"); a.onBackPressed();
+        assertFalse(a.isFinishing());
+        KeyboardPages k = new KeyboardPages(a, new Prefs(a), (dev.tabdesk.ui.SettingsView) get(a, "settings"));
+        a.openFromDesktop(); shot(a, "settings"); k.main(); shot(a, "keyboard"); k.snippets(); shot(a, "snippets");
+        dev.tabdesk.ui.SwitcherView w = (dev.tabdesk.ui.SwitcherView) get(a, "switcher"); a.onBackPressed(); a.onBackPressed(); a.onBackPressed();
+        Tools over = (Tools) get(a, "over"); over.strip.setVisibility(android.view.View.VISIBLE); over.strip.bringToFront(); a.arm(DesktopView.S_CTRL); shot(a, "strip"); over.strip.setVisibility(android.view.View.GONE);
+        a.run(Keys.Cmd.SWITCHER); a.onSpaces(1, 3); a.onWindows(new java.util.ArrayList<>()); shot(a, "spaces");
+    }
+    private static Object get(Object o, String name) throws Exception { java.lang.reflect.Field f = o.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(o); }
+    private static android.widget.EditText field(android.view.ViewGroup g) {
+        for (int i = g.getChildCount() - 1; i >= 0; i--) {
+            android.view.View v = g.getChildAt(i);
+            if (v.getVisibility() != android.view.View.VISIBLE) continue;
+            if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+            if (v instanceof android.view.ViewGroup) { android.widget.EditText e = field((android.view.ViewGroup) v); if (e != null) return e; }
+        }
+        return null;
+    }
     private void opensEverything() throws Exception {
         p.edit().putBoolean("setupDone", true).commit();
         MainActivity a = open();

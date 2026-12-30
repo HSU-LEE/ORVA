@@ -228,3 +228,119 @@ Nom et compte
 Appliqué au prochain démarrage
 Revoir la configuration initiale
 Autoriser
+Trop long pour être copié vers Android
+Terminez d’abord l’installation.
+Garder l’écran allumé
+L’écran reste allumé pendant l’utilisation du bureau. Consomme plus de batterie
+La connexion à Claude nécessite le navigateur
+Notifications du bureau
+Raccourcis clavier
+⌘ est la touche de commande : Windows ou Cmd
+Édition
+Changer de langue de saisie
+Son et notifications
+Rechercher
+Centre de contrôle
+Fenêtre suivante du programme
+Masquer le programme
+Masquer les autres
+Forcer à quitter
+Bureau suivant
+Bureau précédent
+Nouveau bureau
+Déplacer la fenêtre au bureau suivant
+Déplacer la fenêtre au bureau précédent
+Couper
+Rétablir
+Tout sélectionner
+Enregistrer
+Rechercher dans le document
+Nouvel onglet
+Nouvelle fenêtre
+Fermer l'onglet
+Historique du presse-papiers
+Emoji
+Capturer l'écran
+Capturer une zone
+Capturer la fenêtre
+Programmes, fichiers, fonctions, calculs
+Rechercher « %1$s » sur le web
+Copier le résultat
+Moteur de recherche
+Couleurs de nuit
+Moins de lumière bleue sur le bureau
+De 21 h à 7 h
+Ne pas déranger
+Luminosité
+Volume
+Mémoire %1$s · %2$s libres · Processus %3$s
+Rien de nouveau
+Tout effacer
+Rien de copié. L'historique disparaît à la fermeture de l'app.
+Tracez un cadre autour de la zone
+Impossible d'enregistrer l'image
+Copiée et enregistrée dans Pictures
+Ouvrir
+Partager
+Partage impossible. Vérifiez l'autorisation des fichiers.
+Bureau %1$d
+Fermer ce bureau
+Six bureaux au maximum
+Coins de l'écran
+Poussez le pointeur dans un coin
+Avec une souris, un pavé tactile ou un stylet
+En haut à gauche
+En haut à droite
+En bas à gauche
+En bas à droite
+Retour
+Activé
+Désactivé
+Sauvegarder
+Enregistre projets, documents et réglages dans le dossier ORVA de l'appareil
+Les connexions sont exclues. Les mots de passe ou clés de vos projets sont inclus et lisibles par les apps ayant accès aux fichiers.
+Restaurer la sauvegarde
+Utilise la dernière sauvegarde. Les fichiers plus récents sont conservés.
+Sauvegardé : %1$s
+Restauré : %1$s
+La sauvegarde n'a pas abouti
+Démarrez d'abord le bureau
+Touches de modification, raccourcis, répétition, abréviations, langues
+Touches de modification
+Par exemple pour changer de langue, ou comme Ctrl
+Inchangé
+Commande
+Répétition des touches
+Délai avant répétition
+Vitesse de répétition
+Court
+Normal
+Long
+Très long
+Lente
+Rapide
+Outils de saisie
+Remplacement de texte
+Transforme les abréviations en texte long
+Tapez l'abréviation puis un espace. Avec un clavier physique, en lettres latines.
+Abréviation
+Texte complet
+Deux caractères au moins, sans espace
+Ajouter
+Supprimer
+Touches au-dessus du clavier à l'écran
+Choisissez les touches affichées : Échap, flèches, symboles
+Rechercher et ouvrir
+Bureaux
+Outils
+Appuyez sur le nouveau raccourci
+Ce raccourci appartenait à « %1$s »
+Par défaut
+Raccourcis ⌘
+Android garde les combinaisons ⌘ pour lui : un réglage est nécessaire
+1 : activez « Raccourcis ⌘ » dans les réglages d'accessibilité.\n2 : utilisez Verr. Maj comme touche de commande, sans autorisation.
+Reçoit les touches uniquement quand le bureau ORVA est au premier plan. Ne lit pas l'écran ; les touches des autres apps passent telles quelles.
+Si l'interrupteur est grisé : Paramètres Android › Applis › ORVA › menu en haut à droite › « Autoriser les paramètres restreints ».
+Réglages d'accessibilité
+Utiliser Verr. Maj
+Verr. Maj est maintenant la touche de commande

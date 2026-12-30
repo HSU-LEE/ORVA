@@ -37,7 +37,7 @@ public final class Prefs {
     public static Context localized(Context base) {
         String tag = base.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", "");
         if (tag.isEmpty()) return base;
-        Configuration conf = new Configuration(base.getResources().getConfiguration());
+        Configuration conf = new Configuration(); // only the language: everything else keeps following the device
         conf.setLocale(Locale.forLanguageTag(tag));
         return base.createConfigurationContext(conf);
     }
@@ -79,6 +79,8 @@ public final class Prefs {
         String s = "theme=" + (light() ? "light" : "dark") + "\naccent=" + String.format(Locale.ROOT, "%06x", accent() & 0xffffff) + "\npaper=" + paper()
                 + "\ndock=" + DOCKS[num("dock", 0, 3)] + "\ndockhide=" + HIDES[num("dockhide", 1, 3)] + "\nbuttons=" + (on("buttonsRight", false) ? "right" : "left")
                 + "\neffects=" + (on("effects", true) ? 1 : 0) + "\nclock=" + (clock24() ? 24 : 12) + "\ninputs=" + inputs() + "\n";
+        String b = dev.tabdesk.linux.LinuxService.batteryState(c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)));
+        if (b != null) s += "battery=" + b.replace(" ", "\ncharging=") + "\n";
         Files.write(new File(run, "settings").toPath(), s.getBytes(StandardCharsets.UTF_8));
     }
 }

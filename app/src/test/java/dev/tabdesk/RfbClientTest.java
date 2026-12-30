@@ -37,7 +37,7 @@ public class RfbClientTest {
         Assume.assumeTrue(new File("/usr/bin/Xvnc").exists());
         sock = Files.createTempDirectory("rfb").resolve("s");
         x = new ProcessBuilder("Xvnc", ":77", "-geometry", "800x600", "-depth", "24", "-rfbport", "-1", "-rfbunixpath", sock.toString(),
-                "-SecurityTypes", "None", "-AcceptSetDesktopSize", "-ac").redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
+                "-SecurityTypes", "None", "-AcceptSetDesktopSize", "-ac", "-SendPrimary=0", "-SetPrimary=0").redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
         until("server", () -> Files.exists(sock)); Thread.sleep(300);
         SocketChannel ch = SocketChannel.open((SocketAddress) Class.forName("java.net.UnixDomainSocketAddress").getMethod("of", Path.class).invoke(null, sock));
         c = new RfbClient(in(ch), out(ch), ch, new RfbClient.Listener() {
@@ -72,6 +72,22 @@ public class RfbClientTest {
         until("from desktop", () -> "한글 복사".equals(clip));
         c.setClipboard("붙여넣기\n둘째 줄");
         until("to desktop", () -> { try { return "붙여넣기\n둘째 줄".equals(sh("DISPLAY=:77 timeout 1 xclip -o -selection clipboard").replace("\r", "")); } catch (Exception e) { return false; } });
+    }
+    private RfbClient second(RfbClient.Listener l) throws Exception {
+        SocketChannel ch = SocketChannel.open((SocketAddress) Class.forName("java.net.UnixDomainSocketAddress").getMethod("of", Path.class).invoke(null, sock));
+        return new RfbClient(in(ch), out(ch), ch, l);
+    }
+    /** The app shares Android's clipboard the moment it connects, before the server has introduced itself. */
+    @Test public void koreanClipboardRightAfterConnecting() throws Exception {
+        RfbClient d = second(new RfbClient.Listener() { public void onSize(int a, int b) { } public void onFrame() { } public void onClipboard(String t) { } public void onClosed(Throwable t) { } });
+        d.start(); d.setClipboard("안녕 clip");
+        until("text", () -> { try { return "안녕 clip".equals(sh("DISPLAY=:77 timeout 1 xclip -o -selection clipboard")); } catch (Exception e) { return false; } });
+        d.close();
+    }
+    /** Selecting is not copying. */
+    @Test public void selectionAloneIsNotShared() throws Exception {
+        sh("printf 'only selected' | DISPLAY=:77 xclip -selection primary >/dev/null 2>&1 &");
+        Thread.sleep(900); assertNull(clip);
     }
     @Test public void closeEndsReader() throws Exception { c.close(); until("closed", () -> closed); }
 }

@@ -1,11 +1,18 @@
 <resources>
     <color name="ink">#101318</color>
-    <color name="accent">#7FE3C6</color>
+    <color name="accent">#4CC3FF</color>
+    <color name="accent_light">#0B6FA8</color>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:statusBarColor">@color/ink</item>
         <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <!-- Dialogs, switches and lists of the light look; chosen in code, because the person can pick it against the device. -->
+    <style name="AppTheme.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorAccent">@color/accent_light</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

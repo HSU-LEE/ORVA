@@ -17,7 +17,7 @@ public class ProotCommandTest {
     @Test public void userAndStorage() {
         assertTrue(pc.argv(false, null, List.of()).contains("--change-id=1000:1000"));
         assertTrue(pc.argv(true, null, List.of()).contains("--change-id=0:0"));
-        assertTrue(pc.argv(false, new File("/sd"), List.of()).contains("--bind=/sd:/home/dev/tablet"));
-        assertFalse(String.join(" ", pc.argv(false, null, List.of())).contains("/home/dev/tablet"));
+        assertTrue(pc.argv(false, new File("/sd"), List.of()).contains("--bind=/sd:/home/dev/device"));
+        assertFalse(String.join(" ", pc.argv(false, null, List.of())).contains("/home/dev/device"));
     }
 }

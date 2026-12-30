@@ -62,17 +62,17 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private String[] scaleNames() { return new String[]{getString(R.string.t_sharp), getString(R.string.t_balanced), getString(R.string.t_large_and_fast)}; }
     private String[] touchNames() { return new String[]{getString(R.string.t_scroll), getString(R.string.t_drag), getString(R.string.t_trackpad)}; }
 
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private Prefs set;
+    final Handler main = new Handler(Looper.getMainLooper());
+    Prefs set;
     private SharedPreferences prefs;
-    private FrameLayout root;
-    private DesktopView desktop;
+    FrameLayout root;
+    DesktopView desktop;
     private SwitcherView switcher;
     private AppDrawer drawer;
     private GuideView guide;
     private SettingsView settings;
     private SetupView setup;
-    private Hud hud;
+    Hud hud;
     private View page;
     private LinearLayout bar;
     private View tools;
@@ -81,52 +81,69 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private ProgressBar progress;
     private ScrollView logBox;
     private boolean quitting, showLog;
+    private Tools over;
+    private KeyboardPages keyboard;
 
     @Override protected void attachBaseContext(android.content.Context base) { super.attachBaseContext(Prefs.localized(base)); }
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
         set = new Prefs(this);
+        if (set.light()) setTheme(R.style.AppTheme_Light);
+        super.onCreate(b);
         prefs = set.p;
         Ui.theme(set.light(), set.accent());
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.INK));
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.INK);
         desktop = new DesktopView(this);
         desktop.setHost(this);
-        applyPrefs();
         root.addView(desktop, new FrameLayout.LayoutParams(-1, -1));
         buildBar();
         buildPage();
         switcher = add(new SwitcherView(this, this));
         drawer = add(new AppDrawer(this, this::refresh));
         settings = add(new SettingsView(this, this::refresh));
+        keyboard = new KeyboardPages(this, set, settings);
         guide = add(new GuideView(this));
         setup = add(new SetupView(this, new SetupPages()));
-        if (!set.on("setupDone", false)) setup.start(set.num("setupPage", 0, 8));
+        if (!set.on("setupDone", false) || set.on("setupOpen", false)) setup.start(set.num("setupPage", 0, 8));
+        over = new Tools(this, set, desktop, root);
         hud = new Hud(root);
+        applyPrefs();
         root.setOnApplyWindowInsetsListener((v, in) -> {
             // Pages keep clear of the status bar, the camera and the keyboard; the desktop uses the whole screen.
             for (View o : new View[]{page, setup, settings, drawer, guide})
                 o.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
-            if (Build.VERSION.SDK_INT >= 30) desktop.setKeyboardInset(in.getInsets(WindowInsets.Type.ime()).bottom);
+            for (View o : over.padded()) o.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            boolean shown; int covered;
+            if (Build.VERSION.SDK_INT >= 30) { shown = in.isVisible(WindowInsets.Type.ime()); covered = in.getInsets(WindowInsets.Type.ime()).bottom; }
+            else { covered = in.getSystemWindowInsetBottom() - in.getStableInsetBottom(); shown = covered > dp(80); }
+            // The key row sits on the keyboard, and only while that types into the desktop.
+            boolean row = shown && covered > 0 && desktop.softKeyboard && !overlay();
+            over.strip.setVisibility(row ? View.VISIBLE : View.GONE);
+            if (row) { over.strip.setTranslationY(-covered); over.strip.bringToFront(); }
+            desktop.setKeyboard(shown, covered + (row ? dp(48) : 0));
             return in;
         });
         setContentView(root);
         LinuxService.state(this);
         night = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        smallest = getResources().getConfiguration().smallestScreenWidthDp;
         if (getIntent().getBooleanExtra("settings", false)) { getIntent().removeExtra("settings"); main.post(this::openSettings); }
         if (isHomeIntent(getIntent())) main.post(this::startAsHome);
     }
     private <T extends View> T add(T v) { root.addView(v, new FrameLayout.LayoutParams(-1, -1)); return v; }
 
-    private void applyPrefs() {
+    void applyPrefs() {
         int touch = Math.max(0, Math.min(2, prefs.getInt("touch", prefs.getBoolean("trackpad", false) ? 2 : 0)));
         desktop.gestures.mode = GestureEngine.Mode.values()[touch];
         desktop.gestures.multi = prefs.getBoolean("multi", true);
+        desktop.hangulKey = set.inputs().contains("ko") || getResources().getConfiguration().getLocales().get(0).getLanguage().equals("ko");
         desktop.haptics = prefs.getBoolean("haptics", true);
         desktop.setDensity(ratio());
+        KeyboardPages.apply(set, desktop);
+        over.strip.fill(set.get("strip", dev.tabdesk.ui.KeyStrip.DEFAULT));
+        over.tick();
     }
 
     private int night = -1;
@@ -135,9 +152,11 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         int now = n.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         if (night >= 0 && night != now && set.num("theme", 0, 3) == 0) restyle();
         night = now;
+        if (smallest != n.smallestScreenWidthDp) { getIntent().putExtra("settings", settings.open()); recreate(); } // folded, unfolded, or moved to another display
     }
+    private int smallest;
     /** Rebuilds this screen and tells the desktop, so both change together. */
-    private void restyle() {
+    void restyle() {
         LinuxService.look(this);
         boolean open = settings.open();
         getIntent().putExtra("settings", open);
@@ -154,18 +173,33 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private static boolean isHomeIntent(Intent i) { return i != null && i.hasCategory(Intent.CATEGORY_HOME); }
     /** As the home screen the desktop comes up by itself, except after it was switched off or killed. */
     private void startAsHome() {
-        if (LinuxService.state(this) == State.OFF && !quitting && lastProblem.isEmpty() && prefs.getBoolean("autostart", true)) startDesktop();
+        if (LinuxService.state(this) == State.OFF && !LinuxService.stayOff(this) && prefs.getBoolean("autostart", true)) startDesktop();
     }
 
-    @Override protected void onStart() { super.onStart(); refresh(); }
+    /** The screen in front, for {@link KeyService}. */
+    private static java.lang.ref.WeakReference<MainActivity> front = new java.lang.ref.WeakReference<>(null);
+    static MainActivity front() { MainActivity a = front.get(); return a != null && a.hasWindowFocus() ? a : null; }
+    private boolean typing() { return desktop.connected() && page.getVisibility() != View.VISIBLE && !overlay(); }
+    /** A key before Android has had a look at it. Volume, power and the like stay Android's. */
+    boolean earlyKey(KeyEvent e) {
+        if (e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK || e.getKeyCode() == KeyEvent.KEYCODE_HOME) return false;
+        if (typing()) return desktop.handleKey(e);
+        desktop.watch(e);
+        return false;
+    }
+    public boolean showing() { return started && desktop.connected() && hasWindowFocus(); }
+    private boolean started;
+    @Override protected void onStart() { super.onStart(); started = true; front = new java.lang.ref.WeakReference<>(this); over.tick(); refresh(); }
     @Override protected void onStop() {
         super.onStop();
+        started = false;
+        over.stop();
         desktop.releaseAll();
         // Nothing to draw while hidden; programs in the desktop keep running.
         desktop.disconnect();
     }
-    @Override protected void onDestroy() { LinuxService.observe(null); super.onDestroy(); }
-    private void refresh() { LinuxService.observe(this); }
+    @Override protected void onDestroy() { LinuxService.unobserve(this); desktop.destroy(); super.onDestroy(); }
+    void refresh() { if (!isDestroyed()) LinuxService.observe(this); }
 
     // ---- start page ----
 
@@ -227,9 +261,11 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         logBox.setBackground(Ui.shape(this, Ui.GLASS, 16));
         logBox.setOnTouchListener((v, e) -> { v.getParent().requestDisallowInterceptTouchEvent(true); return false; });
         logBox.addView(log);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.min(dp(680), wide() - dp(48)), dp(small() ? 130 : 200));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(small() ? 130 : 200));
         lp.topMargin = dp(24);
-        col.addView(logBox, lp);
+        LinearLayout logCol = new dev.tabdesk.ui.Column(this, 680);
+        logCol.addView(logBox, lp);
+        col.addView(logCol, new LinearLayout.LayoutParams(-1, -2));
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         page = sv;
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
@@ -242,12 +278,15 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         return new java.util.LinkedHashSet<>(java.util.Arrays.asList(prefs.getString("parts", LinuxService.ALL_PARTS).split(",")));
     }
     private void choose(String key, boolean on) {
+        if (key.equals("claude") && on) choose("browser", true);
+        if (key.equals("browser") && !on && chosen().contains("claude")) { toast(getString(R.string.s_claude_needs_browser)); return; }
         java.util.Set<String> c = chosen();
         if (on) c.add(key); else c.remove(key);
         prefs.edit().putString("parts", String.join(",", c)).apply();
     }
     private void addParts() {
         State s = LinuxService.state(this);
+        if (s == State.NOT_INSTALLED || s == State.INSTALLING || s == State.ERASING) { toast(getString(R.string.s_install_first)); return; }
         if (s != State.OFF && s != State.FAILED) { toast(getString(R.string.t_shut_down_the_desktop_first)); return; }
         String[] names = new String[PARTS.length];
         boolean[] on = new boolean[PARTS.length];
@@ -272,30 +311,38 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         title.setText(t);
         title.setTextSize(small() ? 28 : 34);
         title.setPadding(0, dp(24), 0, 0);
+        if (homeMode() && s == null) { s = getString(R.string.t_android_apps); sr = this::openDrawer; }
+        if (homeMode() && u == null) { u = getString(R.string.t_settings); ur = this::openSettings; }
         body.setText(b);
         set(primary, p, pr);
         set(second, s, sr);
         set(third, u, ur);
         progress.setVisibility(View.GONE);
         logBox.setVisibility(showLog ? View.VISIBLE : View.GONE);
-        if (showLog) {
-            String all = LinuxService.log();
-            log.setText(all.length() > 5000 ? all.substring(all.length() - 5000) : all);
-            logBox.post(() -> logBox.fullScroll(View.FOCUS_DOWN));
-        }
+        if (showLog) onLog();
+    }
+    @Override public void onLog() {
+        if (!showLog || log.hasSelection()) return;
+        String all = LinuxService.log();
+        if (all.length() > 5000) all = all.substring(all.length() - 5000);
+        if (all.contentEquals(log.getText())) return;
+        // Follow the end, unless the person has scrolled up to read something.
+        boolean end = log.getHeight() - logBox.getHeight() - logBox.getScrollY() < dp(40);
+        log.setText(all);
+        if (end) logBox.post(() -> logBox.scrollTo(0, log.getHeight()));
     }
     private void spin() { progress.setVisibility(View.VISIBLE); progress.setIndeterminate(true); }
     private void toggleLog() { showLog = !showLog; refresh(); }
 
-    private String lastProblem = "";
-
     @Override public void onLinux(State s, int step, int total, String text) {
-        boolean desk = s == State.RUNNING, live = desk && desktop.connected();
+        boolean desk = s == State.RUNNING, live = desk && desktop.showing();
         if (live && page.getVisibility() == View.VISIBLE && page.getAlpha() == 1) page.animate().alpha(0).setDuration(350).withEndAction(() -> page.setVisibility(View.GONE)).start();
         else if (!live) { page.animate().cancel(); page.setAlpha(1); page.setVisibility(View.VISIBLE); }
         bar.setVisibility(live ? View.VISIBLE : View.GONE);
         if (!live) switcher.hide();
         immersive(desk);
+        if (s == State.INSTALLING || live && set.on("awake", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // A desktop in a phone's portrait shape is of no use.
         setRequestedOrientation(desk && small() ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         String details = showLog ? getString(R.string.t_hide_details) : getString(R.string.t_details);
@@ -305,27 +352,27 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                 if (LinuxService.setupVersion(this) > 0)
                     show(getString(R.string.t_what_s_new), getString(R.string.t_only_new_items_will_be_installed), getString(R.string.t_continue), this::install, null, null, null, null);
                 else show(getString(R.string.s_all_set), getString(R.string.t_the_desktop_is_downloaded_once_connect),
-                        getString(R.string.t_install), this::install, homeMode() ? getString(R.string.t_android_apps) : null, this::openDrawer, getString(R.string.t_settings), this::openSettings);
+                        getString(R.string.t_install), this::install, null, null, getString(R.string.t_settings), this::openSettings);
                 break;
             case INSTALLING:
-                show(getString(R.string.t_installing), total == 0 ? text : text + "\n" + step + " / " + total, null, null, details, this::toggleLog, homeMode() ? getString(R.string.t_android_apps) : null, this::openDrawer);
+                show(getString(R.string.t_installing), total == 0 ? text : text + (LinuxService.part() > 0 ? "  " + LinuxService.part() + "%" : "") + "\n" + step + " / " + total, null, null, details, this::toggleLog, null, null);
                 progress.setVisibility(View.VISIBLE);
                 progress.setIndeterminate(total == 0);
-                progress.setMax(Math.max(total, 1));
-                progress.setProgress(Math.max(0, step - 1), true);
+                progress.setMax(Math.max(total, 1) * 100);
+                progress.setProgress(Math.max(0, step - 1) * 100 + LinuxService.part(), true);
                 break;
             case FAILED:
                 show(getString(R.string.t_paused), text + "\n" + getString(R.string.t_finished_steps_are_skipped_when_you), getString(R.string.t_resume), this::install, getString(R.string.t_copy_log), this::copyLog, getString(R.string.t_settings), this::openSettings);
                 break;
             case OFF: off(text); break;
-            case STARTING: show("ORVA", "Beyond the mobile", null, null, null, null, null, null); spin(); break;
+            case ERASING: show(getString(R.string.t_erasing), getString(R.string.t_this_takes_a_moment), null, null, null, null, null, null); spin(); break;
+            case STARTING: show("ORVA", "Beyond the mobile", null, null, null, null, getString(R.string.t_cancel), () -> LinuxService.send(this, LinuxService.STOP, 0, 0, 0)); spin(); break;
             case STOPPING: desktop.disconnect(); show(getString(R.string.t_shutting_down), getString(R.string.t_closing_your_programs), null, null, null, null, null, null); spin(); break;
             case RUNNING:
-                lastProblem = "";
-                if (!desktop.connected()) {
+                if (!live) {
                     show("ORVA", "Beyond the mobile", null, null, null, null, null, null);
                     spin();
-                    desktop.connect(LinuxService.socket(this));
+                    if (started && !desktop.connected()) desktop.connect(LinuxService.socket(this));
                 } else if (!prefs.getBoolean("guided", false) && !guide.open()) openGuide();
                 break;
             default:
@@ -335,7 +382,6 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private void off(String problem) {
         boolean asked = quitting;
         quitting = false;
-        lastProblem = problem;
         if (asked && problem.isEmpty() && !homeMode()) { finishAndRemoveTask(); return; }
         if (problem.equals("killed")) {
             prefs.edit().remove("limitKnown").apply();
@@ -344,7 +390,6 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         } else if (!problem.isEmpty()) show(getString(R.string.t_couldn_t_start), problem, getString(R.string.t_try_again), this::startDesktop, getString(R.string.t_copy_log), this::copyLog, getString(R.string.t_settings), this::openSettings);
         else show("ORVA", "Beyond the mobile" + (LinuxService.skipped == null ? "" : "\n\n" + getString(R.string.t_skipped_because_it_could_not_be, LinuxService.skipped)),
                 getString(R.string.t_start), this::startDesktop, getString(R.string.t_android_apps), this::openDrawer, getString(R.string.t_settings), this::openSettings);
-        if (asked) lastProblem = "off"; // the home button must not switch it straight back on
     }
 
     private void install() {
@@ -370,6 +415,12 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
 
     // ---- gestures and windows ----
 
+    /** What the person gave a screen corner: 0 nothing, otherwise one of these. */
+    static final Action[] CORNERS = {null, Action.SWITCHER, Action.SHOW_DESKTOP, Action.LAUNCHER, Action.SEARCH, Action.CONTROL, Action.SPACE_PREV, Action.SPACE_NEXT, Action.SHOT_AREA, Action.CLIPS};
+    @Override public void onCorner(int i) { Action a = CORNERS[set.num("corner" + i, 0, CORNERS.length)]; if (a != null && !overlay()) perform(a); }
+    @Override public void onExpand(String text, int typed) { over.expand(text, typed); }
+    @Override public void onInputMethod(String name) { over.inputMethod(name); }
+    @Override public void onSpaces(int now, int count) { switcher.spaces(now, count); }
     @Override public void onGesture(Action natural) { Action a = set.mapped(natural); if (a != null) perform(a); }
     private void perform(Action a) {
         switch (a) {
@@ -385,23 +436,80 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
             case MAXIMIZE: LinuxService.act("max"); hud.show(getString(R.string.t_maximize)); break;
             case MINIMIZE: LinuxService.act("min"); hud.show(getString(R.string.t_minimize)); break;
             case LAUNCHER: LinuxService.act("menu"); break;
+            case SEARCH: over.search(); break;
+            case CONTROL: over.panel(); break;
+            case SPACE_NEXT: LinuxService.act("space next"); break;
+            case SPACE_PREV: LinuxService.act("space prev"); break;
+            case SHOT: over.shotAll(); break;
+            case SHOT_AREA: over.shotArea(); break;
+            case CLIPS: over.clips(); break;
+            case EMOJI: over.emoji(); break;
+            case HIDE: LinuxService.act("hide"); break;
             default:
         }
         main.postDelayed(this::updateZoom, 50);
     }
-    @Override public void onCommand(String a) {
-        if (a.equals("SWITCHER")) openSwitcher();
-        else if (a.equals("SETTINGS")) openSettings();
-        else if (a.equals("paste")) perform(Action.PASTE);
-        else LinuxService.act(a);
+    @Override public void onCommand(Keys.Cmd c) { run(c); }
+    /** Does what a shortcut, or a line found by the search, stands for. */
+    void run(Keys.Cmd c) {
+        switch (c) {
+            case SEARCH: over.search(); break;
+            case CONTROL: over.panel(); break;
+            case SWITCHER: openSwitcher(); break;
+            case FORCE_QUIT: over.forceQuit(); break;
+            case PASTE: perform(Action.PASTE); break;
+            case CLIPS: over.clips(); break;
+            case EMOJI: over.emoji(); break;
+            case SHOT: over.shotAll(); break;
+            case SHOT_AREA: over.shotArea(); break;
+            case SHOT_WINDOW: over.shotWindow(); break;
+            case INPUT: desktop.tap(KeyMap.HANGUL); break;
+            case SETTINGS: openSettings(); break;
+            case HELP: keyboard.shortcuts(); settings.reveal(); break;
+            default: LinuxService.act(c.act);
+        }
     }
+    String cmdName(Keys.Cmd c) {
+        int id;
+        switch (c) {
+            case SEARCH: id = R.string.c_search; break; case MENU: id = R.string.t_menu; break; case CONTROL: id = R.string.c_control; break;
+            case SWITCHER: id = R.string.t_all_windows; break; case SAME_APP: id = R.string.c_same_app; break; case DESKTOP: id = R.string.t_desktop; break;
+            case SNAP_LEFT: id = R.string.t_left_half; break; case SNAP_RIGHT: id = R.string.t_right_half; break; case MAXIMIZE: id = R.string.t_maximize; break; case MINIMIZE: id = R.string.t_minimize; break;
+            case HIDE: id = R.string.c_hide; break; case HIDE_OTHERS: id = R.string.c_hide_others; break; case QUIT: id = R.string.t_close; break; case FORCE_QUIT: id = R.string.c_force_quit; break;
+            case SPACE_NEXT: id = R.string.c_space_next; break; case SPACE_PREV: id = R.string.c_space_prev; break; case SPACE_NEW: id = R.string.c_space_new; break;
+            case SEND_NEXT: id = R.string.c_send_next; break; case SEND_PREV: id = R.string.c_send_prev; break;
+            case COPY: id = R.string.t_copy; break; case PASTE: id = R.string.t_paste; break; case CUT: id = R.string.c_cut; break; case UNDO: id = R.string.t_undo; break; case REDO: id = R.string.c_redo; break;
+            case ALL: id = R.string.c_all; break; case SAVE: id = R.string.c_save; break; case FIND: id = R.string.c_find; break; case TAB: id = R.string.c_tab; break; case NEW: id = R.string.c_new; break;
+            case CLOSE_TAB: id = R.string.c_close_tab; break; case CLIPS: id = R.string.c_clips; break; case EMOJI: id = R.string.c_emoji; break;
+            case SHOT: id = R.string.c_shot; break; case SHOT_AREA: id = R.string.c_shot_area; break; case SHOT_WINDOW: id = R.string.c_shot_window; break;
+            case INPUT: id = R.string.s_switch_input; break; case SETTINGS: id = R.string.t_settings; break; default: id = R.string.s_shortcuts;
+        }
+        return getString(id);
+    }
+    private java.util.function.Consumer<List<Win>> asked;
+    /** Hands the next list of windows to whoever needs it, instead of the switcher. */
+    void nextWindows(java.util.function.Consumer<List<Win>> then) { asked = then; LinuxService.act("list"); }
+    @Override public void space(String to) { LinuxService.act("space " + to); LinuxService.act("list"); }
     private void openSwitcher() { switcher.prepare(); LinuxService.act("list"); }
     /** Once the new window has been drawn, keep a picture of it for the switcher. */
     private void snapshotSoon() { main.postDelayed(() -> LinuxService.act("list"), 700); }
-    @Override public void onWindows(List<Win> top) { if (switcher.open()) switcher.show(top); else if (desktop.connected()) switcher.remember(top); }
+    @Override public void onWindows(List<Win> top) {
+        if (asked != null) { java.util.function.Consumer<List<Win>> f = asked; asked = null; f.accept(top); return; }
+        if (switcher.open()) switcher.show(top); else if (desktop.connected()) switcher.remember(top); }
     @Override public void onHint(String t) {
         // Messages of windows.sh start with "!" and are translated here; anything else is a window title.
-        hud.show(t.equals("!nowindow") ? getString(R.string.t_no_open_windows) : t.equals("!noundo") ? getString(R.string.t_undo_is_not_used_in_the) : t);
+String[] f = t.split(" ");
+        switch (f[0]) {
+            case "!nowindow": t = getString(R.string.t_no_open_windows); break;
+            case "!noundo": t = getString(R.string.t_undo_is_not_used_in_the); break;
+            case "!space": t = getString(R.string.s_desktop_n, Integer.parseInt(f[1])) + (f[2].equals("1") ? "" : " / " + f[2]); break;
+            case "!spaces": t = getString(R.string.s_spaces_full); break;
+            case "!create": t = getString(R.string.s_backed_up, f.length > 1 ? f[1] : ""); break;
+            case "!restore": t = getString(R.string.s_restored, f.length > 1 ? f[1] : ""); break;
+            case "!backupfail": t = getString(R.string.s_backup_failed); break;
+            default:
+        }
+        hud.show(t);
     }
     @Override public Bitmap crop(int x, int y, int w, int h, float s) { return desktop.crop(x, y, w, h, s); }
     @Override public void focus(Win w) { LinuxService.act("focus " + w.id); snapshotSoon(); }
@@ -412,14 +520,14 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private void openDrawer() { drawer.show(behind()); }
     private void openGuide() { guide.start(() -> { prefs.edit().putBoolean("guided", true).apply(); desktop.requestFocus(); }); }
     private boolean closeOverlays() {
-        if (setup.open()) { if (!setup.goBack() && set.on("setupDone", false)) { setup.setVisibility(View.GONE); refresh(); } return true; }
+        if (setup.open()) { if (!setup.goBack() && set.on("setupDone", false)) { set.set("setupOpen", false); setup.setVisibility(View.GONE); refresh(); } return true; }
         if (guide.open()) { guide.finish(); return true; }
-        if (settings.open()) { settings.hide(); return true; }
+        if (settings.open()) { if (settingsPage == 2 || settingsPage == 4) keyboard.main(); else if (settingsPage != 0) fillSettings(); else settings.hide(); return true; }
         if (drawer.open()) { drawer.hide(); return true; }
         if (switcher.open()) { switcher.hide(); return true; }
-        return false;
+        return over.close();
     }
-    private boolean overlay() { return setup.open() || guide.open() || settings.open() || drawer.open() || switcher.open(); }
+    private boolean overlay() { return setup.open() || guide.open() || settings.open() || drawer.open() || switcher.open() || over.open(); }
 
     // ---- toolbar ----
 
@@ -458,6 +566,8 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         grip.setOnClickListener(v -> openTools(tools.getVisibility() == View.GONE));
         bar.addView(grip, new LinearLayout.LayoutParams(dp(56), dp(26)));
         tool(t, R.drawable.i_windows, R.string.t_windows, v -> { openTools(false); openSwitcher(); });
+        tool(t, R.drawable.i_search, R.string.c_search, v -> { openTools(false); over.search(); });
+        tool(t, R.drawable.i_panel, R.string.c_control, v -> { openTools(false); over.panel(); });
         tool(t, R.drawable.i_keyboard, R.string.t_keyboard, v -> desktop.toggleSoftKeyboard());
         tool(t, getString(R.string.t_a), v -> desktop.tap(KeyMap.HANGUL));
         tool(t, "Esc", v -> desktop.tap(KeyMap.ESCAPE));
@@ -472,6 +582,11 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         lp.topMargin = dp(2);
         root.addView(bar, lp);
         bar.setVisibility(View.GONE);
+        // Turning the device must not leave the grip outside the window.
+        root.addOnLayoutChangeListener((v, l, t0, rr, b, ol, ot, or, ob) -> {
+            float room = Math.max(0, (rr - l - bar.getWidth()) / 2f);
+            if (Math.abs(bar.getTranslationX()) > room) bar.setTranslationX(Math.signum(bar.getTranslationX()) * room);
+        });
         unzoom = Ui.button(this, getString(R.string.t_actual_size), false, v -> { desktop.resetZoom(); updateZoom(); });
         unzoom.setBackground(Ui.pressable(this, Ui.BAR, 24));
         FrameLayout.LayoutParams up = new FrameLayout.LayoutParams(-2, dp(44), Gravity.BOTTOM | Gravity.END);
@@ -503,8 +618,9 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         to.addView(b, new LinearLayout.LayoutParams(-2, dp(46)));
         return b;
     }
-    private void arm(int bit) { desktop.stickyMods ^= bit; onModsUsed(); }
+    void arm(int bit) { desktop.stickyMods ^= bit; onModsUsed(); }
     @Override public void onModsUsed() {
+        over.strip.armed(desktop.stickyMods);
         ctrl.setTextColor((desktop.stickyMods & 1) != 0 ? Ui.ACCENT : Ui.TEXT);
         alt.setTextColor((desktop.stickyMods & 2) != 0 ? Ui.ACCENT : Ui.TEXT);
     }
@@ -526,8 +642,10 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         @Override public void moved(int page) { set.set("setupPage", page); }
         @Override public void done() {
             set.set("setupDone", true);
+            set.set("setupOpen", false);
             set.set("setupPage", 0);
             LinuxService.look(MainActivity.this);
+            LinuxService.recheck(getApplicationContext()); // programs or languages may have been added
             refresh();
         }
         @Override public void build(int page, SetupView v) {
@@ -537,7 +655,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                     v.title(getString(R.string.s_pick_language), null);
                     for (int i = 0; i < Prefs.LANGS.length; i++) {
                         String tag = Prefs.LANGS[i];
-                        v.option(i == 0 ? themes()[0] : Prefs.LANG_NAMES[i], null, tag.equals(set.get("lang", "")), () -> { set.set("lang", tag); recreate(); });
+                        v.option(i == 0 ? themes()[0] : Prefs.LANG_NAMES[i], null, tag.equals(set.get("lang", "")), () -> { set.set("lang", tag); LinuxService.recheck(getApplicationContext()); recreate(); });
                     }
                     break;
                 case 2:
@@ -576,6 +694,8 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                     v.task(getString(R.string.s_files), getString(R.string.s_files_why), files, getString(R.string.s_allow), () ->
                             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}, 2));
                     boolean ready = !limited() && getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+                    if (getResources().getConfiguration().keyboard == android.content.res.Configuration.KEYBOARD_QWERTY)
+                        v.task(getString(R.string.s_command_keys), getString(R.string.s_command_why), KeyService.on(), getString(R.string.t_show_me_how), keyboard::commandHelp);
                     v.task(getString(R.string.t_keep_it_running), getString(ready ? R.string.t_all_set : R.string.t_needs_a_setting), ready, getString(R.string.t_show_me_how), MainActivity.this::killerHelp);
             }
         }
@@ -628,21 +748,47 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
 
     private void openSettings() { fillSettings(); settings.reveal(); }
     private String[] themes() { return new String[]{getString(R.string.t_follow_the_device), getString(R.string.t_light), getString(R.string.t_dark)}; }
+    private static Bitmap[] papers;
     private Bitmap[] papers() {
+        if (papers != null) return papers;
         Bitmap[] b = new Bitmap[Prefs.PAPERS.length];
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
         o.inSampleSize = 16;
         for (int i = 0; i < b.length - 1; i++) try (java.io.InputStream in = getAssets().open("guest/look/" + Prefs.PAPERS[i] + ".jpg")) { b[i] = android.graphics.BitmapFactory.decodeStream(in, null, o); }
         catch (java.io.IOException e) { b[i] = null; }
-        return b;
+        return papers = b;
     }
     private void look(String key, int v) { set.set(key, v); LinuxService.look(this); }
 
-    private void fillSettings() {
+    /** 0 = main page, 1 gestures, 2 shortcuts, 3 keyboard, 4 short forms, 5 corners: what to rebuild when something changed underneath. */
+    int settingsPage;
+    void refillSettings() {
+        switch (settingsPage) {
+            case 1: openGestureMap(); break; case 2: keyboard.shortcuts(); break; case 3: keyboard.main(); break;
+            case 4: keyboard.snippets(); break; case 5: openCorners(); break; default: fillSettings();
+        }
+    }
+    private void openCorners() {
+        settingsPage = 5;
+        settings.begin(getString(R.string.s_corners), this::fillSettings);
+        settings.section(getString(R.string.s_corners_how));
+        String[] names = new String[CORNERS.length];
+        for (int i = 0; i < names.length; i++) names[i] = actionName(CORNERS[i]);
+        int[] where = {R.string.s_top_left, R.string.s_top_right, R.string.s_bottom_left, R.string.s_bottom_right};
+        for (int i = 0; i < 4; i++) { int k = i; settings.choice(getString(where[i]), null, names, set.num("corner" + i, 0, names.length), v -> set.set("corner" + k, v)); }
+    }
+    private void backup(String what) {
+        if (LinuxService.state(this) != State.RUNNING) { toast(getString(R.string.s_start_first)); return; }
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) { toast(getString(R.string.s_files_why)); return; }
+        new AlertDialog.Builder(this).setTitle(what.equals("create") ? R.string.s_backup : R.string.s_restore).setMessage(what.equals("create") ? R.string.s_backup_about : R.string.s_restore_about)
+                .setPositiveButton(R.string.t_continue, (d, i) -> { settings.hide(); hud.show(getString(R.string.t_getting_ready)); LinuxService.act("backup " + what); }).setNegativeButton(R.string.t_cancel, null).show();
+    }
+    void fillSettings() {
+        settingsPage = 0;
         settings.begin(getString(R.string.t_settings));
         settings.section(getString(R.string.s_user));
         settings.with(R.drawable.i_user).action(getString(R.string.s_name_account), (set.name().isEmpty() ? "" : set.name() + " · ") + set.login() + "\n" + getString(R.string.s_next_start), this::editAccount);
-        settings.with(R.drawable.i_again).action(getString(R.string.s_setup_again), null, () -> { settings.hide(); setup.start(0); });
+        settings.with(R.drawable.i_again).action(getString(R.string.s_setup_again), null, () -> { settings.hide(); set.set("setupOpen", true); set.set("setupPage", 0); setup.start(0); });
         settings.section(getString(R.string.t_appearance));
         settings.with(R.drawable.i_mode).choice(getString(R.string.t_mode), null, themes(), set.num("theme", 0, 3), i -> { set.set("theme", i); restyle(); });
         settings.with(R.drawable.i_drop).colors(getString(R.string.t_accent_color), Prefs.ACCENTS, set.num("accent", 0, Prefs.ACCENTS.length), i -> { set.set("accent", i); restyle(); });
@@ -652,11 +798,15 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
             fillSettings();
         });
         settings.with(R.drawable.i_size).choice(getString(R.string.t_display_size), getString(R.string.t_text_size_follows_at_the_next), scaleNames(), scale(), i -> { set.set("scale", i); applyPrefs(); });
+        settings.with(R.drawable.i_sun).toggle(getString(R.string.s_awake), getString(R.string.s_awake_why), set.on("awake", false), on -> { set.set("awake", on); refresh(); });
         settings.with(R.drawable.i_spark).toggle(getString(R.string.t_visual_effects), getString(R.string.t_shadows_and_transparency_turn_off_if_2), set.on("effects", true), on -> { set.set("effects", on); LinuxService.look(this); });
+        settings.with(R.drawable.i_moon).choice(getString(R.string.s_night), getString(R.string.s_night_why), new String[]{getString(R.string.s_off), getString(R.string.s_on), getString(R.string.s_night_auto)}, set.num("night", 0, 3), i -> { set.set("night", i); over.tick(); });
         settings.section(getString(R.string.t_dock_and_windows));
         settings.with(R.drawable.i_dock).choice(getString(R.string.t_dock_position), null, new String[]{getString(R.string.t_bottom), getString(R.string.t_left), getString(R.string.t_right)}, set.num("dock", 0, 3), i -> look("dock", i));
         settings.with(R.drawable.i_hide).choice(getString(R.string.t_hide_the_dock), null, new String[]{getString(R.string.t_never), getString(R.string.t_when_a_window_covers_it), getString(R.string.t_always)}, set.num("dockhide", 1, 3), i -> look("dockhide", i));
         settings.with(R.drawable.i_buttons).choice(getString(R.string.t_window_buttons), null, new String[]{getString(R.string.t_left), getString(R.string.t_right)}, set.on("buttonsRight", false) ? 1 : 0, i -> { set.set("buttonsRight", i == 1); LinuxService.look(this); });
+        settings.with(R.drawable.i_corner).action(getString(R.string.s_corners), getString(R.string.s_corners_why), this::openCorners);
+        settings.with(R.drawable.i_search).choice(getString(R.string.s_engine), null, Tools.ENGINES, set.num("engine", 0, Tools.ENGINES.length), i -> set.set("engine", i));
         settings.section(getString(R.string.t_touch));
         settings.with(R.drawable.i_touch).choice(getString(R.string.t_one_finger_swipe), getString(R.string.t_press_and_hold_then_move_always), touchNames(), desktop.gestures.mode.ordinal(), i -> { set.set("touch", i); applyPrefs(); });
         settings.with(R.drawable.i_fingers).toggle(getString(R.string.t_three_and_four_finger_gestures), getString(R.string.t_switch_and_arrange_windows_copy_and), set.on("multi", true), on -> { set.set("multi", on); applyPrefs(); });
@@ -666,8 +816,8 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         settings.section(getString(R.string.t_language_and_input));
         String[] langs = Prefs.LANG_NAMES.clone();
         langs[0] = getString(R.string.t_follow_the_device);
-        settings.with(R.drawable.i_globe).choice(getString(R.string.t_language), getString(R.string.t_the_desktop_changes_at_the_next), langs, Math.max(0, java.util.Arrays.asList(Prefs.LANGS).indexOf(set.get("lang", ""))), i -> { set.set("lang", Prefs.LANGS[i]); getIntent().putExtra("settings", true); recreate(); });
-        settings.with(R.drawable.i_keyboard).action(getString(R.string.t_input_languages), inputNames(), this::chooseInputs);
+        settings.with(R.drawable.i_globe).choice(getString(R.string.t_language), getString(R.string.t_the_desktop_changes_at_the_next), langs, Math.max(0, java.util.Arrays.asList(Prefs.LANGS).indexOf(set.get("lang", ""))), i -> { set.set("lang", Prefs.LANGS[i]); LinuxService.recheck(getApplicationContext()); getIntent().putExtra("settings", true); recreate(); });
+        settings.with(R.drawable.i_keyboard).action(getString(R.string.t_keyboard), getString(R.string.s_keyboard_about), keyboard::main);
         settings.with(R.drawable.i_clock).choice(getString(R.string.t_clock), null, clockNames(), set.num("clock", 0, 3), i -> look("clock", i));
         settings.section(getString(R.string.t_device));
         settings.with(R.drawable.i_home).toggle(getString(R.string.t_use_orva_as_the_home_screen), getString(R.string.t_orva_opens_when_you_turn_on), homeMode(), this::setHome);
@@ -675,6 +825,8 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         settings.with(R.drawable.i_shield).action(getString(R.string.t_keep_it_running), limited() ? getString(R.string.t_needs_a_setting) : getString(R.string.t_all_set), this::killerHelp);
         settings.section(getString(R.string.t_manage));
         settings.with(R.drawable.i_add).action(getString(R.string.t_add_programs), "Claude, VS Code, Firefox, Java", this::addParts);
+        settings.with(R.drawable.i_archive).action(getString(R.string.s_backup), getString(R.string.s_backup_why), () -> backup("create"));
+        settings.with(R.drawable.i_again).action(getString(R.string.s_restore), null, () -> backup("restore"));
         settings.with(R.drawable.i_copy).action(getString(R.string.t_copy_activity_log), getString(R.string.t_paste_it_into_a_message_when), this::copyLog);
         State s = LinuxService.state(this);
         if (s == State.OFF || s == State.FAILED || s == State.NOT_INSTALLED) settings.with(R.drawable.i_erase).action(getString(R.string.t_erase_and_start_over), getString(R.string.t_deletes_all_installed_programs_and_projects), this::confirmErase);
@@ -695,11 +847,21 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
             case SNAP_RIGHT: return getString(R.string.t_right_half);
             case MAXIMIZE: return getString(R.string.t_maximize);
             case MINIMIZE: return getString(R.string.t_minimize);
+            case SEARCH: return cmdName(Keys.Cmd.SEARCH);
+            case CONTROL: return cmdName(Keys.Cmd.CONTROL);
+            case SPACE_NEXT: return cmdName(Keys.Cmd.SPACE_NEXT);
+            case SPACE_PREV: return cmdName(Keys.Cmd.SPACE_PREV);
+            case SHOT: return cmdName(Keys.Cmd.SHOT);
+            case SHOT_AREA: return cmdName(Keys.Cmd.SHOT_AREA);
+            case CLIPS: return cmdName(Keys.Cmd.CLIPS);
+            case EMOJI: return cmdName(Keys.Cmd.EMOJI);
+            case HIDE: return cmdName(Keys.Cmd.HIDE);
             default: return getString(R.string.t_menu);
         }
     }
     private void openGestureMap() {
-        settings.begin(getString(R.string.t_customize_gestures));
+        settingsPage = 1;
+        settings.begin(getString(R.string.t_customize_gestures), this::fillSettings);
         String[] names = {getString(R.string.t_swipe_up), getString(R.string.t_swipe_down), getString(R.string.t_swipe_left), getString(R.string.t_swipe_right), getString(R.string.t_pinch), getString(R.string.t_spread), getString(R.string.t_double_tap)};
         Action[] three = {Action.SWITCHER, Action.SHOW_DESKTOP, Action.NEXT_WINDOW, Action.PREV_WINDOW, Action.COPY, Action.PASTE, Action.UNDO};
         Action[] four = {Action.MAXIMIZE, Action.MINIMIZE, Action.SNAP_LEFT, Action.SNAP_RIGHT, Action.LAUNCHER};
@@ -724,13 +886,13 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         settings.choice(name, null, names, now, i -> set.set("g_" + natural.name(), i == 0 ? "" : all[i - 1].name()));
     }
 
-    private String inputNames() {
+    String inputNames() {
         StringBuilder b = new StringBuilder("English");
         java.util.List<String> on = java.util.Arrays.asList(set.inputs().split(","));
         for (int i = 0; i < Prefs.INPUTS.length; i++) if (on.contains(Prefs.INPUTS[i])) b.append(", ").append(Prefs.INPUT_NAMES[i]);
         return b.toString();
     }
-    private void chooseInputs() {
+    void chooseInputs() {
         State s = LinuxService.state(this);
         if (s != State.OFF && s != State.FAILED && s != State.NOT_INSTALLED) { toast(getString(R.string.t_shut_down_the_desktop_first)); return; }
         java.util.List<String> had = java.util.Arrays.asList(set.inputs().split(","));
@@ -742,7 +904,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                     boolean more = false;
                     for (int i = 0; i < on.length; i++) if (on[i]) { b.append(b.length() > 0 ? "," : "").append(Prefs.INPUTS[i]); more |= !had.contains(Prefs.INPUTS[i]); }
                     set.set("inputs", b.toString());
-                    if (more && s != State.NOT_INSTALLED) { settings.hide(); install(); } else fillSettings();
+                    if (more && s != State.NOT_INSTALLED) { settings.hide(); install(); } else keyboard.main();
                 }).setNegativeButton(getString(R.string.t_cancel), null).show();
     }
 
@@ -792,7 +954,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     }
 
     /** Android 12+ kills an app's programs above 32 unless this developer option is off. True = still limited. */
-    private boolean limited() {
+    boolean limited() {
         if (Build.VERSION.SDK_INT < 31) return false;
         try { return !"false".equals(Settings.Global.getString(getContentResolver(), "settings_enable_monitor_phantom_procs")); }
         catch (SecurityException e) { return true; }
@@ -826,12 +988,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                 .setMessage(getString(R.string.t_all_programs_projects_and_sign_ins))
                 .setPositiveButton(getString(R.string.t_erase), (d, i) -> {
                     settings.hide();
-                    show(getString(R.string.t_erasing), getString(R.string.t_this_takes_a_moment), null, null, null, null, null, null);
-                    spin();
-                    new Thread(() -> {
-                        LinuxService.erase(getApplicationContext());
-                        main.post(() -> { if (!isDestroyed()) refresh(); });
-                    }, "erase").start();
+                    LinuxService.erase(getApplicationContext());
                 })
                 .setNegativeButton(getString(R.string.t_cancel), null).show();
     }
@@ -846,8 +1003,8 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                         + "• Debian (/usr/share/doc) debian.org\n\n" + getString(R.string.t_vs_code_claude_firefox_and_others))
                 .setPositiveButton(getString(R.string.t_ok), null).show();
     }
-    private void open(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { toast(getString(R.string.t_this_device_cannot_open_it)); } }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+    void open(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { toast(getString(R.string.t_this_device_cannot_open_it)); } }
+    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
     /** The desktop's own settings icon was opened. */
     public void openFromDesktop() { if (!overlay()) openSettings(); }
@@ -859,25 +1016,39 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
 
     // ---- desktop host ----
 
+    @Override public void onPainted() { refresh(); }
     @Override public void onConnected() { shareClipboard(); desktop.requestFocus(); refresh(); }
     @Override public void onDisconnected() {
         if (isFinishing() || isDestroyed()) return;
         // The session may still be coming up, or ending: look again shortly.
         main.postDelayed(() -> { if (!isDestroyed() && hasWindowFocus()) refresh(); }, 700);
     }
-    @Override public void onDesktopClipboard(String t) { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("desktop", t)); }
+    @Override public void onDesktopClipboard(String t) {
+        // Android passes clips through a small channel; a very long one would crash the app.
+        if (t.length() > 200_000) { hud.show(getString(R.string.s_copy_too_long)); return; }
+        Tools.remember(t);
+        toClipboard(t);
+    }
+    void toClipboard(String t) {
+        try { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("ORVA", t)); }
+        catch (RuntimeException e) { hud.show(getString(R.string.s_copy_too_long)); }
+    }
     private void shareClipboard() {
         ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip();
         if (c != null && c.getItemCount() > 0) {
             CharSequence s = c.getItemAt(0).coerceToText(this);
-            if (s != null) desktop.sendClipboard(s.toString());
+            if (s == null) return;
+            // Password managers mark what must not be kept.
+            android.os.PersistableBundle x = c.getDescription().getExtras();
+            if (x == null || !x.getBoolean("android.content.extra.IS_SENSITIVE", false)) Tools.remember(s.toString());
+            desktop.sendClipboard(s.toString());
         }
     }
     @Override public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
         if (!f) { desktop.releaseAll(); return; }
         if (setup.open() && set.num("setupPage", 0, 8) == 7) setup.refresh();
-        if (settings.open()) fillSettings(); // something may have changed in the system settings
+        if (settings.open()) refillSettings(); // something may have changed in the system settings
         if (LinuxService.state(this) == State.RUNNING) { immersive(true); if (desktop.connected()) shareClipboard(); else refresh(); }
     }
     private void immersive(boolean on) {
@@ -889,9 +1060,22 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (desktop.connected() && page.getVisibility() != View.VISIBLE && !overlay() && desktop.handleKey(e)) return true;
+        if (e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE && overlay()) { desktop.watch(e); if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) closeOverlays(); return true; }
+        if (typing()) {
+            if (desktop.handleKey(e)) { lonely(e); return true; }
+        } else desktop.watch(e);
         return super.dispatchKeyEvent(e);
     }
+    /** The command key went down and up and nothing came with it: most likely Android kept the other key. Says so once. */
+    private void lonely(KeyEvent e) {
+        boolean meta = Keys.role(e.getKeyCode()) == Keys.META;
+        if (!meta) { metaAt = 0; return; }
+        if (e.getAction() == KeyEvent.ACTION_DOWN) { if (e.getRepeatCount() == 0) metaAt = e.getEventTime(); return; }
+        if (metaAt == 0 || e.getEventTime() - metaAt < 150 || KeyService.on() || set.on("metaTold", false) || desktop.keys.map(e.getKeyCode()) != e.getKeyCode()) return;
+        set.set("metaTold", true);
+        keyboard.commandHelp();
+    }
+    private long metaAt;
     @Override public void onBackPressed() {
         if (closeOverlays()) return;
         if (isDefaultHome()) return; // there is nothing behind the home screen

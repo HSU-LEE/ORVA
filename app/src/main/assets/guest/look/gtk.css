@@ -1,0 +1,32 @@
+/* ORVA's window colours. look.sh puts the @define-color lines for the chosen mode and accent above this. */
+* { -gtk-icon-shadow: none; text-shadow: none; }
+window.background:not(.xfce4-panel), dialog, messagedialog { background-color: @o_bg; color: @o_ink; }
+menubar, .menubar, toolbar, .toolbar, .primary-toolbar, headerbar, .titlebar:not(.csd) { background: @o_bar; color: @o_ink; border: none; box-shadow: none; }
+menubar { padding: 2px 6px; } menubar > menuitem { padding: 4px 9px; border-radius: 7px; color: @o_soft; } menubar > menuitem:hover { background: @o_hover; color: @o_ink; }
+menu, .menu, .context-menu, popover, popover.background { background-color: @o_raised; color: @o_ink; border: 1px solid @o_line; border-radius: 10px; padding: 5px; box-shadow: none; }
+menu menuitem, .menu menuitem, popover modelbutton { padding: 6px 10px; border-radius: 6px; color: @o_ink; } menu menuitem:hover, popover modelbutton:hover { background: @o_accent; color: @o_on_accent; }
+menu menuitem:disabled { color: alpha(@o_ink, 0.4); } separator, menu separator { background: @o_line; color: @o_line; min-height: 1px; min-width: 1px; }
+.view, iconview, treeview.view, textview text, .content-view { background-color: @o_view; color: @o_ink; }
+.view:selected, iconview:selected, treeview.view:selected, textview text selection, entry selection, row:selected, .view:selected:focus { background-color: @o_accent; color: @o_on_accent; border-radius: 6px; }
+.sidebar, .sidebar .view, .sidebar treeview.view, scrolledwindow.sidebar treeview { background-color: @o_side; color: @o_ink; border: none; } .sidebar treeview.view:selected { background: @o_pick; color: @o_ink; } .sidebar treeview.view:hover { background: @o_hover; }
+paned > separator { background: @o_line; min-width: 1px; min-height: 1px; }
+entry, spinbutton { background: @o_field; color: @o_ink; border: 1px solid @o_line; border-radius: 8px; box-shadow: none; min-height: 28px; padding: 1px 10px; caret-color: @o_accent; } entry:focus { border-color: @o_accent; } entry image { color: @o_soft; }
+button { background: @o_field; color: @o_ink; border: 1px solid @o_line; border-radius: 8px; box-shadow: none; padding: 5px 12px; } button:hover { background: @o_hover; } button:active, button:checked { background: @o_pick; } button:disabled { color: alpha(@o_ink, 0.4); }
+button.suggested-action, button.default { background: @o_accent; color: @o_on_accent; border-color: transparent; } button.destructive-action { background: #e5605a; color: white; border-color: transparent; }
+toolbar button, .toolbar button, button.flat, .path-bar button { background: transparent; border-color: transparent; padding: 5px 8px; } toolbar button:hover, button.flat:hover, .path-bar button:hover { background: @o_hover; } .path-bar button:checked { background: @o_pick; }
+treeview.view header button { background: @o_view; color: @o_soft; border: none; border-bottom: 1px solid @o_line; border-radius: 0; font-weight: 500; }
+notebook, notebook > stack { background: @o_bg; } notebook > header { background: @o_bar; border: none; } notebook > header tab { padding: 6px 14px; border-radius: 8px; color: @o_soft; border: none; } notebook > header tab:checked { background: @o_pick; color: @o_ink; box-shadow: none; }
+statusbar, .statusbar { background: @o_bar; color: @o_soft; border: none; padding: 1px 8px; font-size: 0.92em; }
+scrollbar { background: transparent; border: none; } scrollbar trough { background: transparent; border: none; } scrollbar slider { background: alpha(@o_ink, 0.28); border: 3px solid transparent; border-radius: 10px; min-width: 7px; min-height: 40px; background-clip: padding-box; } scrollbar slider:hover { background-color: alpha(@o_ink, 0.45); } scrollbar.horizontal slider { min-height: 7px; min-width: 40px; }
+switch { background: @o_pick; border: none; border-radius: 20px; } switch:checked, scale highlight, progressbar progress { background: @o_accent; border-color: @o_accent; } switch slider { background: white; border: none; border-radius: 20px; min-width: 20px; min-height: 20px; margin: 2px; }
+check, radio { background: @o_field; border: 1px solid alpha(@o_ink, 0.35); box-shadow: none; color: @o_on_accent; } check:checked, radio:checked { background: @o_accent; border-color: @o_accent; }
+tooltip, tooltip.background { background: @o_raised; color: @o_ink; border: 1px solid @o_line; border-radius: 8px; } tooltip * { background: transparent; color: @o_ink; }
+frame > border { border-color: @o_line; border-radius: 8px; } infobar, infobar box { background: @o_pick; color: @o_ink; } link, *:link { color: @o_accent; }
+vte-terminal, terminal-window vte-terminal { padding: 10px 14px; background: @o_term; } terminal-window scrollbar { background: @o_term; }
+/* top bar */
+.xfce4-panel { color: @o_panel_ink; font-weight: 500; } .xfce4-panel button { border: none; border-radius: 8px; padding: 0 9px; background: transparent; color: @o_panel_ink; } .xfce4-panel button:hover { background: alpha(@o_panel_ink, 0.12); } .xfce4-panel button:checked { background: alpha(@o_panel_ink, 0.18); }
+/* dock */
+#docklike-plugin button, #docklike-plugin .flat { border-radius: 14px; padding: 4px 7px; margin: 2px; }
+/* main menu */
+#whiskermenu-window, #whiskermenu-window > frame, #whiskermenu-window frame > border { background-color: @o_raised; border: none; } #whiskermenu-window .view, #whiskermenu-window treeview.view, #whiskermenu-window iconview, #whiskermenu-window scrolledwindow, #whiskermenu-window viewport { background-color: transparent; }
+#whiskermenu-window entry { min-height: 34px; border-radius: 10px; } #whiskermenu-window button { padding: 6px 12px; border-color: transparent; background: transparent; color: @o_soft; } #whiskermenu-window button:hover { background: @o_hover; } #whiskermenu-window button:checked { background: @o_pick; color: @o_ink; } #whiskermenu-window treeview.view { padding: 5px 6px; } #whiskermenu-window treeview.view:hover { background: @o_hover; }

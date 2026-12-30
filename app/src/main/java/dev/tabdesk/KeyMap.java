@@ -16,7 +16,8 @@ final class KeyMap {
                 {KEYCODE_PAGE_UP, 0xff55}, {KEYCODE_PAGE_DOWN, 0xff56}, {KEYCODE_DPAD_LEFT, 0xff51}, {KEYCODE_DPAD_UP, 0xff52},
                 {KEYCODE_DPAD_RIGHT, 0xff53}, {KEYCODE_DPAD_DOWN, 0xff54}, {KEYCODE_SHIFT_LEFT, SHIFT}, {KEYCODE_SHIFT_RIGHT, 0xffe2},
                 {KEYCODE_CTRL_LEFT, CTRL}, {KEYCODE_CTRL_RIGHT, 0xffe4}, {KEYCODE_ALT_LEFT, ALT}, {KEYCODE_ALT_RIGHT, HANGUL},
-                {KEYCODE_META_LEFT, 0xffeb}, {KEYCODE_META_RIGHT, 0xffec}, {KEYCODE_KANA, HANGUL}, {KEYCODE_LANGUAGE_SWITCH, HANGUL},
+                {KEYCODE_KANA, HANGUL}, {KEYCODE_LANGUAGE_SWITCH, HANGUL}, {KEYCODE_ZENKAKU_HANKAKU, HANGUL},
+                {KEYCODE_HENKAN, 0xff23}, {KEYCODE_MUHENKAN, 0xff22}, {KEYCODE_KATAKANA_HIRAGANA, 0xff27},
                 {KEYCODE_EISU, 0xff34}, {KEYCODE_MENU, 0xff67}, {KEYCODE_SYSRQ, 0xff61}, {KEYCODE_BREAK, 0xff13}, {KEYCODE_SPACE, 0x20}};
         for (int[] p : t) M.put(p[0], p[1]);
         for (int i = 0; i < 12; i++) M.put(KEYCODE_F1 + i, 0xffbe + i);
@@ -24,35 +25,6 @@ final class KeyMap {
     private KeyMap() { }
 
     static int special(int keyCode) { return M.get(keyCode, 0); }
-    /**
-     * What command (Meta) plus a key means, as an action of windows.sh or the app. The same letters
-     * work in every program, terminal included, where Ctrl+C would stop what is running.
-     */
-    static String command(int code, boolean shift) {
-        switch (code) {
-            case KEYCODE_C: return "copy";
-            case KEYCODE_V: return "paste";
-            case KEYCODE_X: return "cut";
-            case KEYCODE_Z: return shift ? "redo" : "undo";
-            case KEYCODE_A: return "all";
-            case KEYCODE_S: return "save";
-            case KEYCODE_F: return "find";
-            case KEYCODE_T: return "tab";
-            case KEYCODE_N: return "new";
-            case KEYCODE_W: return "closetab";
-            case KEYCODE_Q: return "quit";
-            case KEYCODE_M: return "min";
-            case KEYCODE_D: return "desktop";
-            case KEYCODE_SPACE: return "menu";
-            case KEYCODE_TAB: return "SWITCHER";
-            case KEYCODE_COMMA: return "SETTINGS";
-            case KEYCODE_DPAD_LEFT: return "left";
-            case KEYCODE_DPAD_RIGHT: return "right";
-            case KEYCODE_DPAD_UP: return "max";
-            case KEYCODE_DPAD_DOWN: return "min";
-            default: return null;
-        }
-    }
     static int fromChar(int cp) {
         if (cp == '\n') return RETURN;
         if (cp == '\t') return TAB;

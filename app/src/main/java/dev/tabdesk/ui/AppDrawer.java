@@ -55,15 +55,22 @@ public class AppDrawer extends FrameLayout {
         search.setTextSize(16);
         search.setPadding(Ui.dp(c, 20), 0, Ui.dp(c, 20), 0);
         search.setBackground(Ui.shape(c, Ui.GLASS, 24));
-        top.addView(search, new LinearLayout.LayoutParams(Ui.dp(c, 300), Ui.dp(c, 48)));
+        boolean narrow = c.getResources().getConfiguration().screenWidthDp < 640;
+        if (!narrow) top.addView(search, new LinearLayout.LayoutParams(Ui.dp(c, 300), Ui.dp(c, 48)));
         TextView x = Ui.button(c, c.getString(R.string.t_close), false, v -> hide());
         LinearLayout.LayoutParams xp = new LinearLayout.LayoutParams(-2, Ui.dp(c, 48));
         xp.leftMargin = Ui.dp(c, 12);
         top.addView(x, xp);
         col.addView(top);
+        if (narrow) {
+            col.setPadding(Ui.dp(c, 20), Ui.dp(c, 20), Ui.dp(c, 20), 0);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, Ui.dp(c, 48));
+            sp.topMargin = Ui.dp(c, 14);
+            col.addView(search, sp);
+        }
         GridView grid = new GridView(c);
         grid.setNumColumns(GridView.AUTO_FIT);
-        grid.setColumnWidth(Ui.dp(c, 116));
+        grid.setColumnWidth(Ui.dp(c, narrow ? 84 : 116));
         grid.setVerticalSpacing(Ui.dp(c, 8));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setSelector(Ui.clear());

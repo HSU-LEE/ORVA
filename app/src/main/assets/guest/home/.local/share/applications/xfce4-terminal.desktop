@@ -8,7 +8,7 @@ Name[es]=Terminal
 Name[fr]=Terminal
 Name[de]=Terminal
 Name[pt_BR]=Terminal
-Exec=xfce4-terminal --geometry=110x32
+Exec=xfce4-terminal
 Icon=/usr/local/share/tabdesk/look/icons/terminal.png
 Terminal=false
 Categories=Development;

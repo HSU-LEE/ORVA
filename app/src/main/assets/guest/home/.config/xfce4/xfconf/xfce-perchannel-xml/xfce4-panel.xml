@@ -33,7 +33,10 @@
       <property name="show-button-icon" type="bool" value="true"/>
       <property name="button-icon" type="string" value="/usr/local/share/tabdesk/look/menu.png"/>
       <property name="launcher-icon-size" type="int" value="3"/>
-      <property name="favorites" type="array"><value type="string" value="thunar.desktop"/><value type="string" value="com.anthropic.Claude.desktop"/><value type="string" value="code.desktop"/><value type="string" value="xfce4-terminal.desktop"/><value type="string" value="firefox-esr.desktop"/><value type="string" value="orva-claude-code.desktop"/><value type="string" value="orva-device.desktop"/><value type="string" value="orva-settings.desktop"/></property>
+      <property name="favorites" type="array"><value type="string" value="thunar.desktop"/><value type="string" value="com.anthropic.Claude.desktop"/><value type="string" value="com.microsoft.VSCode.desktop"/><value type="string" value="code.desktop"/><value type="string" value="xfce4-terminal.desktop"/><value type="string" value="firefox-esr.desktop"/><value type="string" value="orva-claude-code.desktop"/><value type="string" value="orva-device.desktop"/><value type="string" value="orva-settings.desktop"/></property>
+      <property name="category-icon-size" type="int" value="-1"/>
+      <property name="show-command-settings" type="bool" value="false"/>
+      <property name="position-search-alternate" type="bool" value="false"/>
       <property name="menu-width" type="int" value="520"/>
       <property name="menu-height" type="int" value="560"/>
     </property>

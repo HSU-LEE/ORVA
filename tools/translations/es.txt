@@ -228,3 +228,119 @@ Nombre y cuenta
 Se aplica en el próximo inicio
 Mostrar la configuración inicial
 Permitir
+Demasiado largo para copiarlo a Android
+Termina primero la instalación.
+Mantener la pantalla encendida
+La pantalla no se apaga mientras usas el escritorio. Gasta más batería
+Para iniciar sesión en Claude hace falta el navegador
+Notificaciones del escritorio
+Atajos de teclado
+⌘ es la tecla de comando: Windows o Cmd
+Edición
+Cambiar idioma de entrada
+Sonido y notificaciones
+Buscar
+Centro de control
+Siguiente ventana del programa
+Ocultar programa
+Ocultar los demás
+Forzar salida
+Escritorio siguiente
+Escritorio anterior
+Nuevo escritorio
+Mover ventana al escritorio siguiente
+Mover ventana al escritorio anterior
+Cortar
+Rehacer
+Seleccionar todo
+Guardar
+Buscar en el documento
+Nueva pestaña
+Nueva ventana
+Cerrar pestaña
+Historial del portapapeles
+Emojis
+Capturar la pantalla
+Capturar un área
+Capturar la ventana
+Programas, archivos, funciones, cálculos
+Buscar «%1$s» en la web
+Copiar el resultado
+Buscador web
+Colores nocturnos
+Menos luz azul en el escritorio
+De 21:00 a 7:00
+No molestar
+Brillo
+Volumen
+Memoria %1$s · %2$s libres · Procesos %3$s
+Nada nuevo
+Borrar todo
+Aún no has copiado nada. El historial se borra al cerrar la app.
+Dibuja un marco alrededor del área
+No se pudo guardar la imagen
+Copiada y guardada en Pictures
+Abrir
+Compartir
+No se pudo compartir. Revisa el permiso de archivos.
+Escritorio %1$d
+Cerrar este escritorio
+Puede haber seis escritorios
+Esquinas de la pantalla
+Lleva el puntero a una esquina
+Funciona con ratón, panel táctil o lápiz
+Arriba a la izquierda
+Arriba a la derecha
+Abajo a la izquierda
+Abajo a la derecha
+Atrás
+Sí
+No
+Hacer copia de seguridad
+Guarda proyectos, documentos y ajustes en la carpeta ORVA del dispositivo
+No incluye los inicios de sesión. Las contraseñas o claves de tus proyectos sí se guardan, y otras apps con acceso a archivos pueden leerlas.
+Restaurar la copia
+Usa la copia más reciente. Los archivos más nuevos se conservan.
+Copia guardada: %1$s
+Restaurado: %1$s
+No se pudo completar la copia
+Primero inicia el escritorio
+Teclas modificadoras, atajos, repetición, abreviaturas, idiomas
+Teclas modificadoras
+Por ejemplo, para cambiar de idioma o como Ctrl
+Sin cambios
+Comando
+Repetición de teclas
+Espera antes de repetir
+Velocidad de repetición
+Corta
+Normal
+Larga
+Muy larga
+Lenta
+Rápida
+Herramientas de escritura
+Sustitución de texto
+Convierte abreviaturas en texto largo
+Escribe la abreviatura y un espacio. Funciona con teclado físico al escribir letras latinas.
+Abreviatura
+Texto completo
+Al menos dos caracteres, sin espacios
+Añadir
+Eliminar
+Teclas sobre el teclado en pantalla
+Elige qué teclas mostrar: Esc, flechas, símbolos
+Buscar y abrir
+Escritorios
+Herramientas
+Pulsa el nuevo atajo
+Este atajo era de «%1$s»
+Predeterminado
+Atajos con ⌘
+Android se queda con las combinaciones de ⌘, así que hace falta un ajuste
+1: Activa «Atajos con ⌘» en los ajustes de accesibilidad.\n2: Usa Bloq Mayús como tecla de comando. No requiere permiso.
+Recibe pulsaciones solo mientras el escritorio de ORVA está delante. No lee la pantalla, y las teclas de otras apps pasan sin cambios.
+Si el interruptor está en gris: Ajustes de Android › Apps › ORVA › menú superior derecho › «Permitir ajustes restringidos».
+Ajustes de accesibilidad
+Usar Bloq Mayús
+Bloq Mayús es ahora la tecla de comando

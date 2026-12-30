@@ -29,17 +29,27 @@ public class SettingsView extends FrameLayout {
         setClickable(true);
         ScrollView sv = new ScrollView(c);
         FrameLayout mid = new FrameLayout(c);
-        col = new LinearLayout(c);
-        col.setOrientation(LinearLayout.VERTICAL);
+        col = new Column(c, 760);
         col.setPadding(Ui.dp(c, 24), Ui.dp(c, 28), Ui.dp(c, 24), Ui.dp(c, 48));
-        int w = Math.min(Ui.dp(c, 760), c.getResources().getDisplayMetrics().widthPixels);
-        mid.addView(col, new LayoutParams(w, -2, Gravity.CENTER_HORIZONTAL));
+        mid.addView(col, new LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
         sv.addView(mid);
         addView(sv, new LayoutParams(-1, -1));
         setVisibility(GONE);
     }
 
     public boolean open() { return getVisibility() == VISIBLE; }
+    /** A page below the main one, with a way back to it. */
+    public void begin(String title, Runnable back) {
+        begin(title);
+        TextView b = Ui.button(getContext(), "‹", false, v -> back.run());
+        b.setContentDescription(getContext().getString(R.string.s_back));
+        b.setTextSize(24);
+        LinearLayout top = (LinearLayout) col.getChildAt(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(getContext(), 48));
+        lp.rightMargin = Ui.dp(getContext(), 16);
+        top.addView(b, 0, lp);
+        ((ScrollView) getChildAt(0)).scrollTo(0, 0);
+    }
     public void begin(String title) {
         col.removeAllViews();
         LinearLayout top = new LinearLayout(getContext());
@@ -64,6 +74,8 @@ public class SettingsView extends FrameLayout {
     }
 
     private int icon;
+    private boolean below;
+    private boolean narrow() { return getResources().getConfiguration().screenWidthDp < 600; }
     /** The icon of the row added next. */
     public SettingsView with(int res) { icon = res; return this; }
 
@@ -96,16 +108,27 @@ public class SettingsView extends FrameLayout {
             icon = 0;
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        if (end != null) r.addView(end);
+        if (end != null && !(below && narrow())) r.addView(end);
         r.setOnClickListener(l);
         group.addView(r);
+        if (end != null && below && narrow()) {
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+            hs.setHorizontalScrollBarEnabled(false);
+            hs.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 20), Ui.dp(c, 16));
+            hs.addView(end);
+            group.addView(hs);
+        }
+        below = false;
         return r;
     }
 
+    /** A row whose current value is shown at its end. */
+    public void value(String name, String about, String value, Runnable run) { row(name, about, Ui.text(getContext(), value, 16, Ui.ACCENT), v -> run.run()); }
+    public void info(String name, String value) { row(name, null, Ui.text(getContext(), value, 16, Ui.SOFT), null).setClickable(false); }
     public void action(String name, String about, Runnable run) { row(name, about, Ui.text(getContext(), "›", 24, Ui.SOFT), v -> run.run()); }
 
     /** Colour dots to pick from. */
-    public void colors(String name, int[] colors, int now, IntConsumer set) { row(name, null, dots(getContext(), name, colors, now, set), null).setClickable(false); }
+    public void colors(String name, int[] colors, int now, IntConsumer set) { below = true; row(name, null, dots(getContext(), name, colors, now, set), null).setClickable(false); }
     public static View dots(Context c, String name, int[] colors, int now, IntConsumer set) {
         LinearLayout dots = new LinearLayout(c);
         for (int i = 0; i < colors.length; i++) {
@@ -124,9 +147,8 @@ public class SettingsView extends FrameLayout {
     }
     /** Pictures to pick from; a null picture is the "choose your own" tile. */
     public void pictures(String name, Bitmap[] pics, int now, IntConsumer set) {
-        LinearLayout r = row(name, null, null, null);
-        r.setClickable(false);
-        r.addView(tiles(getContext(), name, pics, now, set), new LinearLayout.LayoutParams(-2, -2));
+        below = true;
+        row(name, null, tiles(getContext(), name, pics, now, set), null).setClickable(false);
     }
     public static View tiles(Context c, String name, Bitmap[] pics, int now, IntConsumer set) {
         LinearLayout tiles = new LinearLayout(c);

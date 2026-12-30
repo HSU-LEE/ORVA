@@ -39,7 +39,7 @@ public final class ProotCommand {
         for (String f : new String[]{"stat", "loadavg", "uptime", "vmstat", "version"}) {
             if (new File(fakeProc, f).exists()) a.add("--bind=" + new File(fakeProc, f).getPath() + ":/proc/" + f);
         }
-        if (tablet != null) a.add("--bind=" + tablet.getPath() + ":/home/dev/tablet");
+        if (tablet != null) a.add("--bind=" + tablet.getPath() + ":/home/dev/device");
         // A clean environment. In particular ANDROID_ROOT must not reach the guest:
         // under PRoot it makes Bun 1.5.0 (Claude Code) abort, see oven-sh/bun#50912.
         a.addAll(Arrays.asList("/usr/bin/env", "-i",

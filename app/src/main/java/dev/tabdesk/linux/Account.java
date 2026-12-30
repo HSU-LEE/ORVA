@@ -1,5 +1,8 @@
 package dev.tabdesk.linux;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Locale;
 
 /** The person's name inside the desktop. The user keeps id 1000 and its folder; only names change. */
@@ -12,7 +15,7 @@ public final class Account {
     }
     // Names Debian and the desktop's packages use themselves.
     private static final java.util.Set<String> RESERVED = java.util.Set.of("root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp",
-            "proxy", "www-data", "backup", "list", "irc", "nobody", "messagebus", "sshd", "sudo", "adm", "staff", "users", "systemd-network", "systemd-timesync", "polkitd", "ssl-cert", "tablet");
+            "proxy", "www-data", "backup", "list", "irc", "nobody", "messagebus", "sshd", "sudo", "adm", "staff", "users", "systemd-network", "systemd-timesync", "polkitd", "ssl-cert");
 
     /** A login that fits a display name: "Min-su Kim" gives min-su. Names without Latin letters give "user". */
     public static String suggest(String name) {
@@ -56,5 +59,21 @@ public final class Account {
             b.append(String.join(":", f)).append('\n');
         }
         return b.toString();
+    }
+    /** Makes /home/login the real folder and /home/dev a link to it. */
+    static void moveHome(File home, String login) throws IOException {
+        File want = new File(home, login), dev = new File(home, "dev");
+        File real = null; // the one folder that is not a link
+        java.util.Set<String> names = new java.util.TreeSet<>(java.util.Set.of("dev"));
+        for (File f : home.listFiles() == null ? new File[0] : home.listFiles()) {
+            names.add(f.getName());
+            if (Files.isSymbolicLink(f.toPath())) Files.delete(f.toPath());
+            else if (f.isDirectory() && new File(f, ".bashrc").exists()) real = f;
+        }
+        if (real == null) real = dev;
+        if (!real.exists()) return; // the user is still to be created
+        if (!real.equals(want) && !real.renameTo(want)) throw new IOException("rename " + real + " to " + want);
+        // Programs such as Claude Code store full paths, so every earlier name keeps leading here.
+        for (String n : names) if (!n.equals(login) && !new File(home, n).exists()) Files.createSymbolicLink(new File(home, n).toPath(), java.nio.file.Paths.get(login));
     }
 }

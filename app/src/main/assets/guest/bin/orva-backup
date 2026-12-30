@@ -1,0 +1,21 @@
+#!/bin/bash
+# orva-backup create | restore : projects, documents and program settings, to and from the device's own storage.
+# Sign-ins (Claude, browser, ssh) stay out on purpose: other Android apps can read that storage.
+cd "$HOME" || exit 1; D=$HOME/device/ORVA
+WHAT=(projects Documents Pictures .gitconfig .bashrc .config/Code/User/settings.json .config/Code/User/keybindings.json .config/Code/User/snippets
+  .claude/CLAUDE.md .claude/settings.json .claude/commands .claude/agents .claude/skills)
+case $1 in
+  create)
+    mountpoint -q device 2>/dev/null || [ -d device/Android ] || [ -n "$ORVA_TEST" ] || exit 3 # without the storage permission this is only an empty folder
+    mkdir -p "$D" || exit 1; have=(); for f in "${WHAT[@]}"; do [ -e "$f" ] && have+=("$f"); done; [ ${#have[@]} = 0 ] && exit 1
+    n=backup-$(date +%Y%m%d-%H%M%S).tar.gz
+    # Status 1 only means that a file changed while it was read.
+    tar -czf "$D/.$n" --exclude=node_modules --exclude=.cache --exclude=__pycache__ "${have[@]}"; [ $? -le 1 ] || { rm -f "$D/.$n"; exit 1; }
+    mv "$D/.$n" "$D/$n" && echo "$n";;
+  restore)
+    n=$(cd "$D" 2>/dev/null && ls backup-[0-9]*.tar.gz 2>/dev/null | sort | tail -1); [ -n "$n" ] || exit 4
+    list=$(tar -tzf "$D/$n" 2>/dev/null) || exit 1; have=(); for f in "${WHAT[@]}"; do grep -qE "^${f//./\\.}(/|$)" <<< "$list" && have+=("$f"); done
+    [ ${#have[@]} = 0 ] && exit 1
+    tar -xzf "$D/$n" --keep-newer-files "${have[@]}" 2>/dev/null; [ $? -le 1 ] && echo "$n";;
+  *) echo "orva-backup create | restore"; exit 2;;
+esac

@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=ORVA-Light
+Comment=ORVA
+Inherits=ORVA,elementary-xfce,hicolor
+Directories=128
+
+[128]
+Size=128
+Type=Scalable
+MinSize=8
+MaxSize=512
