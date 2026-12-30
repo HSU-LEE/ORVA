@@ -344,3 +344,4 @@ Android 不会把 ⌘ 组合键交给应用，因此需要设置
 无障碍设置
 使用 Caps Lock
 Caps Lock 现在是命令键
+Android 不会把 ⌘ 组合键交给应用。可以改用 Caps Lock 作为命令键，例如 Caps Lock + 空格进行搜索。\n\n可在“修饰键”中改为 Alt 或恢复原样。

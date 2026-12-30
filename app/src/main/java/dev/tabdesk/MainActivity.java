@@ -176,7 +176,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         if (LinuxService.state(this) == State.OFF && !LinuxService.stayOff(this) && prefs.getBoolean("autostart", true)) startDesktop();
     }
 
-    /** The screen in front, for {@link KeyService}. */
+    /** The screen in front, for the key service of the "full" variant. */
     private static java.lang.ref.WeakReference<MainActivity> front = new java.lang.ref.WeakReference<>(null);
     static MainActivity front() { MainActivity a = front.get(); return a != null && a.hasWindowFocus() ? a : null; }
     private boolean typing() { return desktop.connected() && page.getVisibility() != View.VISIBLE && !overlay(); }
@@ -695,7 +695,7 @@ String[] f = t.split(" ");
                             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}, 2));
                     boolean ready = !limited() && getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
                     if (getResources().getConfiguration().keyboard == android.content.res.Configuration.KEYBOARD_QWERTY)
-                        v.task(getString(R.string.s_command_keys), getString(R.string.s_command_why), KeyService.on(), getString(R.string.t_show_me_how), keyboard::commandHelp);
+                        v.task(getString(R.string.s_command_keys), getString(R.string.s_command_why), CommandKey.works(set), getString(R.string.t_show_me_how), keyboard::commandHelp);
                     v.task(getString(R.string.t_keep_it_running), getString(ready ? R.string.t_all_set : R.string.t_needs_a_setting), ready, getString(R.string.t_show_me_how), MainActivity.this::killerHelp);
             }
         }
@@ -1071,7 +1071,7 @@ String[] f = t.split(" ");
         boolean meta = Keys.role(e.getKeyCode()) == Keys.META;
         if (!meta) { metaAt = 0; return; }
         if (e.getAction() == KeyEvent.ACTION_DOWN) { if (e.getRepeatCount() == 0) metaAt = e.getEventTime(); return; }
-        if (metaAt == 0 || e.getEventTime() - metaAt < 150 || KeyService.on() || set.on("metaTold", false) || desktop.keys.map(e.getKeyCode()) != e.getKeyCode()) return;
+        if (metaAt == 0 || e.getEventTime() - metaAt < 150 || CommandKey.works(set) || set.on("metaTold", false) || desktop.keys.map(e.getKeyCode()) != e.getKeyCode()) return;
         set.set("metaTold", true);
         keyboard.commandHelp();
     }

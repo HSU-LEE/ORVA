@@ -347,4 +347,5 @@
     <string name="s_command_open">Accessibility settings</string>
     <string name="s_command_caps">Use Caps Lock</string>
     <string name="s_command_caps_done">Caps Lock is now the command key</string>
+    <string name="s_command_only_caps">Android keeps ⌘ combinations to itself. Caps Lock can be the command key instead: Caps Lock + Space searches, for example.\n\nUnder “Modifier keys” you can choose Alt, or change it back.</string>
 </resources>

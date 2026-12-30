@@ -346,4 +346,5 @@
     <string name="s_command_open">Ajustes de accesibilidad</string>
     <string name="s_command_caps">Usar Bloq Mayús</string>
     <string name="s_command_caps_done">Bloq Mayús es ahora la tecla de comando</string>
+    <string name="s_command_only_caps">Android se queda con las combinaciones de ⌘. Bloq Mayús puede hacer de tecla de comando: por ejemplo, Bloq Mayús + Espacio busca.\n\nEn «Teclas modificadoras» puedes elegir Alt o deshacerlo.</string>
 </resources>

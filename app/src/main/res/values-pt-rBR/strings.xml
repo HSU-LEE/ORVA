@@ -346,4 +346,5 @@
     <string name="s_command_open">Ajustes de acessibilidade</string>
     <string name="s_command_caps">Usar Caps Lock</string>
     <string name="s_command_caps_done">O Caps Lock agora é a tecla de comando</string>
+    <string name="s_command_only_caps">O Android retém as combinações com ⌘. O Caps Lock pode ser a tecla de comando: Caps Lock + Espaço pesquisa, por exemplo.\n\nEm “Teclas modificadoras” você pode escolher Alt ou desfazer.</string>
 </resources>

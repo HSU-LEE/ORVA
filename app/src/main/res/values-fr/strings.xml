@@ -346,4 +346,5 @@
     <string name="s_command_open">Réglages d\'accessibilité</string>
     <string name="s_command_caps">Utiliser Verr. Maj</string>
     <string name="s_command_caps_done">Verr. Maj est maintenant la touche de commande</string>
+    <string name="s_command_only_caps">Android garde les combinaisons ⌘ pour lui. Verr. Maj peut servir de touche de commande : Verr. Maj + Espace lance la recherche.\n\nSous « Touches de modification », choisissez Alt ou revenez en arrière.</string>
 </resources>

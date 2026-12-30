@@ -344,3 +344,4 @@ Si l'interrupteur est grisé : Paramètres Android › Applis › ORVA › menu 
 Réglages d'accessibilité
 Utiliser Verr. Maj
 Verr. Maj est maintenant la touche de commande
+Android garde les combinaisons ⌘ pour lui. Verr. Maj peut servir de touche de commande : Verr. Maj + Espace lance la recherche.\n\nSous « Touches de modification », choisissez Alt ou revenez en arrière.

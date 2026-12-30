@@ -346,4 +346,5 @@
     <string name="s_command_open">无障碍设置</string>
     <string name="s_command_caps">使用 Caps Lock</string>
     <string name="s_command_caps_done">Caps Lock 现在是命令键</string>
+    <string name="s_command_only_caps">Android 不会把 ⌘ 组合键交给应用。可以改用 Caps Lock 作为命令键，例如 Caps Lock + 空格进行搜索。\n\n可在“修饰键”中改为 Alt 或恢复原样。</string>
 </resources>

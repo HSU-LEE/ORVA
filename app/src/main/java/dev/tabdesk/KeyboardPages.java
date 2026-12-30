@@ -37,20 +37,26 @@ final class KeyboardPages {
 
     /** Two ways to a working command key: Android's switch for it, or another key that Android leaves alone. */
     void commandHelp() {
-        if (KeyService.on()) { a.open(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); return; }
+        if (!CommandKey.POSSIBLE) {
+            new AlertDialog.Builder(a).setTitle(R.string.s_command_keys).setMessage(s(R.string.s_command_only_caps)).setPositiveButton(R.string.s_command_caps, (d, i) -> useCaps()).setNegativeButton(R.string.t_later, null).show();
+            return;
+        }
+        if (CommandKey.on) { a.open(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); return; }
         String more = android.os.Build.VERSION.SDK_INT >= 33 ? "\n\n" + s(R.string.s_command_blocked) : "";
         new AlertDialog.Builder(a).setTitle(R.string.s_command_keys).setMessage(s(R.string.s_command_help) + "\n\n" + s(R.string.s_command_about) + more)
                 .setPositiveButton(R.string.s_command_open, (d, i) -> a.open(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNeutralButton(R.string.s_command_caps, (d, i) -> { set.set("mod_CAPS", Keys.Role.META.ordinal()); a.applyPrefs(); a.toast(s(R.string.s_command_caps_done)); a.refillSettings(); })
+                .setNeutralButton(R.string.s_command_caps, (d, i) -> useCaps())
                 .setNegativeButton(R.string.t_later, null).show();
     }
+
+    private void useCaps() { set.set("mod_CAPS", Keys.Role.META.ordinal()); a.applyPrefs(); a.toast(s(R.string.s_command_caps_done)); a.refillSettings(); }
 
     static final int[] DELAYS = {250, 400, 600, 900}, RATES = {15, 30, 50};
     void main() {
         a.settingsPage = 3;
         v.begin(s(R.string.t_keyboard), a::fillSettings);
         v.section(s(R.string.s_command_keys));
-        v.with(R.drawable.i_keyboard).value(s(R.string.s_command_keys), s(R.string.s_command_why), s(KeyService.on() ? R.string.s_on : R.string.s_off), this::commandHelp);
+        v.with(R.drawable.i_keyboard).value(s(R.string.s_command_keys), s(R.string.s_command_why), s(CommandKey.works(set) ? R.string.s_on : R.string.s_off), this::commandHelp);
         v.section(s(R.string.s_mod_keys));
         String[] roles = {s(R.string.s_unchanged), s(R.string.s_command) + " ⌘", "Ctrl", "Alt", "Esc", s(R.string.s_switch_input), s(R.string.t_nothing)}, names = {"Caps Lock", "Ctrl", "Alt", "⌘ (Windows, Cmd)"};
         for (Keys.Mod m : Keys.Mod.values()) v.choice(names[m.ordinal()], m == Keys.Mod.CAPS ? s(R.string.s_mod_why) : null, roles, set.num("mod_" + m.name(), 0, roles.length), i -> { set.set("mod_" + m.name(), i); a.applyPrefs(); });

@@ -344,3 +344,4 @@ Ist der Schalter grau: Android-Einstellungen › Apps › ORVA › Menü oben re
 Bedienungshilfen
 Feststelltaste nutzen
 Die Feststelltaste ist jetzt die Befehlstaste
+Android behält ⌘-Kombinationen für sich. Stattdessen kann die Feststelltaste die Befehlstaste sein: Feststelltaste + Leertaste sucht.\n\nUnter „Sondertasten“ kannst du Alt wählen oder es zurücknehmen.

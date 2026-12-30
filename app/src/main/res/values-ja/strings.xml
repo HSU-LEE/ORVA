@@ -346,4 +346,5 @@
     <string name="s_command_open">ユーザー補助の設定</string>
     <string name="s_command_caps">Caps Lockを使う</string>
     <string name="s_command_caps_done">Caps Lockがコマンドキーになりました</string>
+    <string name="s_command_only_caps">Androidは⌘の組み合わせをアプリに渡しません。代わりにCaps Lockをコマンドキーにできます。例：Caps Lock + Spaceで検索。\n\n「修飾キー」でAltに変えたり、元に戻したりできます。</string>
 </resources>

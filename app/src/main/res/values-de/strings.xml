@@ -346,4 +346,5 @@
     <string name="s_command_open">Bedienungshilfen</string>
     <string name="s_command_caps">Feststelltaste nutzen</string>
     <string name="s_command_caps_done">Die Feststelltaste ist jetzt die Befehlstaste</string>
+    <string name="s_command_only_caps">Android behält ⌘-Kombinationen für sich. Stattdessen kann die Feststelltaste die Befehlstaste sein: Feststelltaste + Leertaste sucht.\n\nUnter „Sondertasten“ kannst du Alt wählen oder es zurücknehmen.</string>
 </resources>

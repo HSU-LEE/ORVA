@@ -344,3 +344,4 @@ Se o botão estiver cinza: Configurações do Android › Apps › ORVA › menu
 Ajustes de acessibilidade
 Usar Caps Lock
 O Caps Lock agora é a tecla de comando
+O Android retém as combinações com ⌘. O Caps Lock pode ser a tecla de comando: Caps Lock + Espaço pesquisa, por exemplo.\n\nEm “Teclas modificadoras” você pode escolher Alt ou desfazer.

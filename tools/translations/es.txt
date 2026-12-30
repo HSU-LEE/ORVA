@@ -344,3 +344,4 @@ Si el interruptor está en gris: Ajustes de Android › Apps › ORVA › menú 
 Ajustes de accesibilidad
 Usar Bloq Mayús
 Bloq Mayús es ahora la tecla de comando
+Android se queda con las combinaciones de ⌘. Bloq Mayús puede hacer de tecla de comando: por ejemplo, Bloq Mayús + Espacio busca.\n\nEn «Teclas modificadoras» puedes elegir Alt o deshacerlo.
