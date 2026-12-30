@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Name[ko]=파일
+Name[ja]=ファイル
+Name[zh_CN]=文件
+Name[es]=Archivos
+Name[fr]=Fichiers
+Name[de]=Dateien
+Name[pt_BR]=Arquivos
+Exec=sh -c "exec thunar ~/projects"
+Icon=/usr/local/share/tabdesk/look/icons/files.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=Thunar

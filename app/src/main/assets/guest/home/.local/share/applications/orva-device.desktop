@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=My device
+Name[ko]=내 기기
+Name[ja]=この端末
+Name[zh_CN]=我的设备
+Name[es]=Mi dispositivo
+Name[fr]=Mon appareil
+Name[de]=Mein Gerät
+Name[pt_BR]=Meu dispositivo
+Exec=sh -c "exec thunar ~/tablet"
+Icon=/usr/local/share/tabdesk/look/icons/device.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=Thunar

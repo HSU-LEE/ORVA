@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/share/code/bin/code --no-sandbox --no-zygote --disable-gpu --in-process-gpu --password-store=basic "$@"

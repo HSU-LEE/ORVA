@@ -1,0 +1,230 @@
+Nítido
+Equilibrado
+Grande y rápido
+Desplazar
+Arrastrar
+Panel táctil
+Ocultar detalles
+Detalles
+Novedades
+Solo se instalarán los elementos nuevos. Tus archivos y ajustes no cambian.
+Continuar
+El escritorio se descarga una sola vez. Conéctate a una red Wi-Fi y al cargador, y libera al menos 6 GB.
+Instalar
+Apps de Android
+Ajustes
+Instalando
+En pausa
+Al continuar se omiten los pasos terminados.
+Reanudar
+Copiar registro
+Apagando
+Cerrando tus programas.
+El escritorio se cerró
+Es posible que Android haya finalizado el trabajo en segundo plano. Los archivos guardados están a salvo.
+Iniciar de nuevo
+Evitar cierres forzados
+No se pudo iniciar
+Reintentar
+Omitido porque no se pudo configurar en este dispositivo: %1$s
+Iniciar
+Primero hay que cambiar un ajuste
+Android limita ahora los procesos secundarios, por lo que el escritorio puede cerrarse de repente con varios programas abiertos. Solo hay que cambiarlo una vez.
+Ver cómo se hace
+Iniciar igualmente
+Escritorio
+Copiar
+Pegar
+Deshacer
+Mitad izquierda
+Mitad derecha
+Maximizar
+Minimizar
+Barra de herramientas
+Ventanas
+Teclado
+한/A
+Apagar
+Tamaño real
+¿Apagar el escritorio?
+Se perderá el trabajo sin guardar. Si solo quieres usar otra app un momento, ve a la pantalla de inicio.
+Cancelar
+Tacto
+Deslizar con un dedo
+Mantener pulsado y mover siempre arrastra
+Gestos con tres y cuatro dedos
+Cambiar y ordenar ventanas, copiar y pegar
+Respuesta con vibración
+Aprender los gestos
+Practícalos tú mismo
+Tamaño de pantalla
+El tamaño del texto cambia en el próximo inicio
+Efectos visuales
+Dispositivo
+Usar ORVA como pantalla de inicio
+ORVA se abre al encender el dispositivo o pulsar Inicio. Las apps de Android siguen en Apps de Android
+Iniciar automáticamente como pantalla de inicio
+Falta un ajuste
+Todo listo
+Gestionar
+Añadir programas
+Apaga primero el escritorio.
+Copiar registro de actividad
+Pégalo en un mensaje cuando algo falle
+Borrar todo y empezar de nuevo
+Elimina todos los programas y proyectos instalados
+Acerca de ORVA
+Se ha restaurado tu pantalla de inicio anterior.
+Elige ORVA como app de inicio
+En la siguiente pantalla, elige ORVA como app de inicio. Puedes desactivarlo aquí cuando quieras.
+Elegir
+Más tarde
+Android finaliza los programas de una app cuando hay más de 32. Cambia estos ajustes una vez.
+Uso de batería sin restricciones
+(hecho)
+Desactivar el límite de procesos secundarios
+En Opciones para desarrolladores, activa «Inhabilitar restricciones de procesos secundarios» (Disable child process restrictions). Lo más rápido es buscar «procesos».
+Primero hay que activar las opciones para desarrolladores. En Información del dispositivo, toca siete veces «Número de compilación» y vuelve. En Samsung está en Información de software.
+Abrir opciones para desarrolladores
+Abrir información del dispositivo
+Permitir uso de batería
+Cerrar
+Aún no hay registro.
+Registro de actividad copiado.
+¿Borrar todo?
+Se eliminarán todos los programas, proyectos e inicios de sesión del escritorio, sin posibilidad de recuperarlos. Copia antes lo que necesites en la carpeta Mi dispositivo. Los archivos de Android no se tocan.
+Borrar
+Borrando
+Tardará un momento.
+Código abierto incluido
+VS Code, Claude, Firefox y otros se descargan de sus fuentes oficiales durante la instalación y están sujetos a sus propias condiciones. ORVA no está afiliada a estas empresas.
+Aceptar
+Este dispositivo no puede abrirlo.
+Estado
+Instalando
+El escritorio está en marcha
+Preparando
+No hay suficiente espacio. Libera al menos 6 GB e inténtalo de nuevo.
+Sin conexión a internet. Activa el Wi-Fi e inténtalo de nuevo.
+Descomprimiendo el sistema base
+Android finalizó la instalación.
+Se detuvo en: %1$s. Si vuelve a ocurrir, copia el registro y envíanoslo.
+No se pudo iniciar el escritorio.
+Apagando
+Toca para volver
+Terminal
+Navegador
+Archivos
+Editor de texto
+Programa
+Buscar una app
+No se puede abrir esta app.
+Desliza con un dedo
+El contenido se desplaza con tu dedo.
+Mantén pulsado y suelta
+Abre el menú del botón derecho. Sigue pulsando y mueve para arrastrar ventanas o archivos.
+Separa dos dedos
+Amplía hasta cuatro veces. Junta los dedos para volver.
+Tres dedos hacia arriba
+Mira todas las ventanas abiertas a la vez.
+Tres dedos hacia un lado
+Pasa directamente a la ventana siguiente o anterior.
+Junta tres dedos
+Copia la selección. Sepáralos para pegar y toca dos veces con tres dedos para deshacer.
+Cuatro dedos hacia un lado
+Coloca la ventana en media pantalla. Hacia arriba maximiza, hacia abajo minimiza.
+Junta cuatro dedos
+Abre el menú principal. Sepáralos para ver el escritorio.
+Atrás
+Siguiente
+Omitir
+Pruébalo en la zona de práctica
+Listo
+✓ Muy bien
+Toca para abrir · Desliza hacia arriba para cerrar
+No hay ventanas abiertas
+Deshacer no se usa en la terminal
+Herramientas básicas
+Node.js
+Claude
+App de Claude
+Escritorio
+Gestos de ventana
+Navegador
+VS Code
+Java
+Últimos retoques
+Según el dispositivo
+Claro
+Oscuro
+Apariencia
+Modo
+Color de acento
+Fondo de pantalla
+Sombras y transparencia. Desactívalo si va lento
+Dock y ventanas
+Posición del dock
+Abajo
+Izquierda
+Derecha
+Ocultar el dock
+Nunca
+Cuando lo cubra una ventana
+Siempre
+Botones de ventana
+Personalizar gestos
+Elige qué hace cada gesto
+Idioma y entrada
+Idioma
+El escritorio cambia en el próximo inicio
+Idiomas de entrada
+Reloj
+12 horas
+24 horas
+Nada
+Todas las ventanas
+Ventana siguiente
+Ventana anterior
+Menú
+Deslizar hacia arriba
+Deslizar hacia abajo
+Deslizar a la izquierda
+Deslizar a la derecha
+Juntar
+Separar
+Tocar dos veces
+Tres dedos
+Cuatro dedos
+Restablecer valores
+Podrás elegirlo después de instalar.
+No se puede usar esta imagen.
+Empezar
+Te damos la bienvenida
+Elige tu idioma
+Hazlo tuyo
+¿Cómo te llamas?
+Nombre
+Nombre de la cuenta
+Se muestra en el menú y en la terminal. Puedes cambiarlo cuando quieras.
+Empieza por una minúscula; solo a–z, cifras, - y _
+Escritura y hora
+¿Cómo quieres usar el tacto?
+Desliza para desplazar, como en un teléfono. Mantén pulsado para arrastrar
+Arrastra al instante, como un ratón
+Toda la pantalla es un panel táctil
+¿Qué programas quieres?
+Puedes añadir más en Ajustes
+Chat y programación con IA
+Editor de código
+Navegador web Firefox
+Kit de desarrollo de Java
+Para que funcione sin cortes
+Con esto ORVA es más cómodo y estable. También puedes hacerlo después.
+Conectar archivos del dispositivo
+Abre tus fotos y documentos en el escritorio
+Todo listo
+Usuario
+Nombre y cuenta
+Se aplica en el próximo inicio
+Mostrar la configuración inicial
+Permitir

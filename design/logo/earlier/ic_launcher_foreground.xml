@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TabDesk adaptive icon foreground. All content is inside the centred 66dp circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Lamp arm = the prompt chevron -->
+    <path
+        android:strokeColor="#F2FBF8"
+        android:strokeWidth="8.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50.5,35.5L74,54L56,75" />
+
+    <!-- Lamp shade -->
+    <path
+        android:fillColor="#5BD6B4"
+        android:strokeColor="#5BD6B4"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M30.25,43.5A13.75,13.75 0,0 1,57.75 43.5Z" />
+
+    <!-- Light = a block cursor -->
+    <path
+        android:fillColor="#FFC46B"
+        android:strokeColor="#FFC46B"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,49H48.5V69H36Z" />
+
+    <!-- Desk = the prompt line -->
+    <path
+        android:strokeColor="#5BD6B4"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37.5,77H71.5" />
+</vector>

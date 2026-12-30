@@ -1,0 +1,230 @@
+Net
+Équilibré
+Grand et rapide
+Défiler
+Glisser
+Pavé tactile
+Masquer les détails
+Détails
+Nouveautés
+Seuls les nouveaux éléments seront installés. Vos fichiers et réglages ne changent pas.
+Continuer
+Le bureau est téléchargé une seule fois. Connectez-vous au Wi-Fi et au chargeur, et libérez au moins 6 Go.
+Installer
+Applis Android
+Réglages
+Installation en cours
+En pause
+Les étapes terminées sont ignorées à la reprise.
+Reprendre
+Copier le journal
+Arrêt en cours
+Fermeture de vos programmes.
+Le bureau s’est fermé
+Android a peut-être interrompu le travail en arrière-plan. Les fichiers enregistrés sont intacts.
+Redémarrer
+Éviter les arrêts forcés
+Démarrage impossible
+Réessayer
+Ignoré, car impossible à configurer sur cet appareil : %1$s
+Démarrer
+Un réglage à modifier d’abord
+Android limite actuellement les processus enfants : le bureau peut se fermer brusquement lorsque plusieurs programmes sont ouverts. Une seule modification suffit.
+Voir comment faire
+Démarrer quand même
+Bureau
+Copier
+Coller
+Annuler l’action
+Moitié gauche
+Moitié droite
+Agrandir
+Réduire
+Barre d’outils
+Fenêtres
+Clavier
+한/A
+Arrêter
+Taille réelle
+Arrêter le bureau ?
+Le travail non enregistré sera perdu. Pour utiliser une autre appli un moment, revenez simplement à l’écran d’accueil.
+Annuler
+Toucher
+Balayage à un doigt
+Appuyer longuement puis déplacer fait toujours glisser
+Gestes à trois et quatre doigts
+Changer et organiser les fenêtres, copier et coller
+Retour par vibration
+Apprendre les gestes
+Exercez-vous
+Taille d’affichage
+La taille du texte s’adapte au prochain démarrage
+Effets visuels
+Appareil
+Utiliser ORVA comme écran d’accueil
+ORVA s’ouvre au démarrage de l’appareil ou avec le bouton Accueil. Les applis Android restent accessibles dans Applis Android
+Démarrer automatiquement comme écran d’accueil
+Réglage nécessaire
+Tout est prêt
+Gestion
+Ajouter des programmes
+Arrêtez d’abord le bureau.
+Copier le journal d’activité
+À coller dans un message en cas de problème
+Tout effacer et recommencer
+Supprime tous les programmes et projets installés
+À propos d’ORVA
+Votre écran d’accueil précédent est rétabli.
+Choisissez ORVA comme appli d’accueil
+Sur l’écran suivant, définissez ORVA comme appli d’accueil. Vous pouvez désactiver cette option ici à tout moment.
+Choisir
+Plus tard
+Android arrête les programmes d’une appli au-delà de 32. Modifiez ces réglages une seule fois.
+Batterie sans restriction
+(fait)
+Désactiver la limite de processus enfants
+Dans les options pour les développeurs, activez « Désactiver les restrictions liées aux processus enfants » (Disable child process restrictions). Le plus rapide est de rechercher « processus ».
+Activez d’abord les options pour les développeurs. Dans À propos de l’appareil, touchez sept fois « Numéro de build », puis revenez. Sur Samsung, il se trouve dans Informations sur le logiciel.
+Ouvrir les options pour les développeurs
+Ouvrir À propos de l’appareil
+Autoriser la batterie
+Fermer
+Aucun journal pour l’instant.
+Journal d’activité copié.
+Tout effacer ?
+Tous les programmes, projets et connexions du bureau seront supprimés définitivement. Copiez d’abord les fichiers utiles dans le dossier Mon appareil. Les fichiers d’Android ne sont pas touchés.
+Effacer
+Effacement en cours
+Un instant.
+Logiciels libres inclus
+VS Code, Claude, Firefox et d’autres sont téléchargés depuis leurs sources officielles pendant l’installation et soumis à leurs propres conditions. ORVA n’est pas affilié à ces entreprises.
+OK
+Cet appareil ne peut pas l’ouvrir.
+État
+Installation
+Le bureau est en marche
+Préparation
+Espace insuffisant. Libérez au moins 6 Go, puis réessayez.
+Pas de connexion Internet. Activez le Wi-Fi, puis réessayez.
+Décompression du système de base
+Android a interrompu l’installation.
+Arrêt à l’étape : %1$s. Si cela se reproduit, copiez le journal et envoyez-le-nous.
+Le bureau n’a pas pu démarrer.
+Arrêt
+Touchez pour revenir
+Terminal
+Navigateur
+Fichiers
+Éditeur de texte
+Programme
+Rechercher une appli
+Impossible d’ouvrir cette appli.
+Balayez avec un doigt
+Le contenu suit votre doigt.
+Appuyez longuement, puis relâchez
+Ouvre le menu du clic droit. Gardez le doigt appuyé et déplacez-le pour faire glisser fenêtres ou fichiers.
+Écartez deux doigts
+Agrandit jusqu’à quatre fois. Pincez pour revenir.
+Trois doigts vers le haut
+Voyez toutes les fenêtres ouvertes d’un coup d’œil.
+Trois doigts sur le côté
+Passez directement à la fenêtre suivante ou précédente.
+Pincez avec trois doigts
+Copie la sélection. Écartez pour coller, touchez deux fois avec trois doigts pour annuler.
+Quatre doigts sur le côté
+Place la fenêtre sur une moitié de l’écran. Vers le haut pour agrandir, vers le bas pour réduire.
+Pincez avec quatre doigts
+Ouvre le menu principal. Écartez pour voir le bureau.
+Retour
+Suivant
+Passer
+Essayez dans la zone d’entraînement
+Terminé
+✓ Bravo
+Touchez pour ouvrir · Balayez vers le haut pour fermer
+Aucune fenêtre ouverte
+L’annulation n’est pas utilisée dans le terminal
+Outils de base
+Node.js
+Claude
+Appli Claude
+Bureau
+Gestes de fenêtre
+Navigateur
+VS Code
+Java
+Dernières touches
+Comme l’appareil
+Clair
+Sombre
+Apparence
+Mode
+Couleur d’accentuation
+Fond d’écran
+Ombres et transparence. À désactiver en cas de lenteur
+Dock et fenêtres
+Position du dock
+En bas
+À gauche
+À droite
+Masquer le dock
+Jamais
+Quand une fenêtre le recouvre
+Toujours
+Boutons de fenêtre
+Personnaliser les gestes
+Choisissez l’effet de chaque geste
+Langue et saisie
+Langue
+Le bureau change au prochain démarrage
+Langues de saisie
+Horloge
+12 heures
+24 heures
+Rien
+Toutes les fenêtres
+Fenêtre suivante
+Fenêtre précédente
+Menu
+Balayer vers le haut
+Balayer vers le bas
+Balayer vers la gauche
+Balayer vers la droite
+Pincer
+Écarter
+Toucher deux fois
+Trois doigts
+Quatre doigts
+Rétablir les valeurs par défaut
+Vous pourrez choisir après l’installation.
+Cette image ne peut pas être utilisée.
+Commencer
+Bienvenue
+Choisissez votre langue
+Personnalisez l’apparence
+Comment vous appelez-vous ?
+Nom
+Nom du compte
+Affiché dans le menu et le terminal. Modifiable à tout moment.
+Commence par une minuscule ; uniquement a–z, chiffres, - et _
+Saisie et heure
+Comment utiliser le toucher ?
+Balayez pour défiler, comme sur un téléphone. Maintenez pour glisser
+Glisse aussitôt, comme une souris
+Tout l’écran devient un pavé tactile
+Quels programmes voulez-vous ?
+Vous pourrez en ajouter dans Réglages
+Discussion et code avec l’IA
+Éditeur de code
+Navigateur web Firefox
+Kit de développement Java
+Pour un fonctionnement sans coupure
+Ces réglages rendent ORVA plus pratique et stable. Vous pouvez aussi les faire plus tard.
+Connecter les fichiers de l’appareil
+Ouvrez vos photos et documents sur le bureau
+Tout est prêt
+Utilisateur
+Nom et compte
+Appliqué au prochain démarrage
+Revoir la configuration initiale
+Autoriser

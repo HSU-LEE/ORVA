@@ -1,0 +1,4 @@
+[Configuration]
+FontName=Noto Sans Mono CJK KR 12
+MiscMenubarDefault=FALSE
+ScrollingLines=5000

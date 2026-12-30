@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ORVA Settings
+Name[ko]=ORVA 설정
+Name[ja]=ORVA設定
+Name[zh_CN]=ORVA 设置
+Name[es]=Ajustes de ORVA
+Name[fr]=Réglages ORVA
+Name[de]=ORVA-Einstellungen
+Name[pt_BR]=Configurações do ORVA
+Exec=/usr/local/bin/orva-settings
+Icon=/usr/local/share/tabdesk/look/icons/settings.png
+Terminal=false
+Categories=Settings;

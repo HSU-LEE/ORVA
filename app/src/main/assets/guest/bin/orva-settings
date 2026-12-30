@@ -1,0 +1,3 @@
+#!/bin/sh
+# Opens the settings of the Android app.
+t=$(mktemp /run/tabdesk/open/.XXXXXX) && mv "$t" "/run/tabdesk/open/$(date +%s%N).settings"

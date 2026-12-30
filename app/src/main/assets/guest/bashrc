@@ -1,0 +1,10 @@
+
+# --- tabdesk ---
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export BROWSER=/usr/local/bin/open-android
+export EDITOR=nano
+# The folder is /home/dev on disk; show it under the chosen name.
+case $PWD in /home/dev|/home/dev/*) cd "$HOME${PWD#/home/dev}" ;; esac
+[ "$PWD" = "$HOME" ] && [ -d ~/projects ] && [ -z "$ORVA_STARTED" ] && cd ~/projects
+export ORVA_STARTED=1
+PS1='\[\e[1;36m\]\u\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \$ '

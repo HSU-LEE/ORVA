@@ -1,0 +1,11 @@
+[user]
+pinned=/home/dev/Desktop/2-projects.desktop;/home/dev/Desktop/7-claude.desktop;/home/dev/Desktop/5-code.desktop;/home/dev/Desktop/4-terminal.desktop;/home/dev/Desktop/3-firefox.desktop;
+showPreviews=false
+showWindowCount=false
+indicatorStyle=2
+inactiveIndicatorStyle=2
+indicatorColor=rgb(127,227,198)
+inactiveColor=rgb(154,161,172)
+indicatorColorFromTheme=false
+forceIconSize=true
+iconSize=44

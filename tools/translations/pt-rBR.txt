@@ -1,0 +1,230 @@
+Nítido
+Equilibrado
+Grande e rápido
+Rolar
+Arrastar
+Touchpad
+Ocultar detalhes
+Detalhes
+Novidades
+Apenas os itens novos serão instalados. Seus arquivos e configurações continuam iguais.
+Continuar
+A área de trabalho é baixada uma única vez. Conecte ao Wi-Fi e ao carregador e libere pelo menos 6 GB.
+Instalar
+Apps Android
+Configurações
+Instalando
+Em pausa
+As etapas concluídas são puladas ao continuar.
+Retomar
+Copiar registro
+Encerrando
+Fechando seus programas.
+A área de trabalho foi fechada
+O Android pode ter encerrado o trabalho em segundo plano. Os arquivos salvos estão seguros.
+Iniciar novamente
+Evitar encerramento forçado
+Não foi possível iniciar
+Tentar novamente
+Pulado porque não pôde ser configurado neste dispositivo: %1$s
+Iniciar
+Mude uma configuração primeiro
+O Android limita os processos filhos, então a área de trabalho pode fechar de repente com vários programas abertos. Basta mudar uma vez.
+Mostrar como
+Iniciar mesmo assim
+Área de trabalho
+Copiar
+Colar
+Desfazer
+Metade esquerda
+Metade direita
+Maximizar
+Minimizar
+Barra de ferramentas
+Janelas
+Teclado
+한/A
+Encerrar
+Tamanho real
+Encerrar a área de trabalho?
+O trabalho não salvo será perdido. Para usar outro app por um momento, basta ir à tela inicial.
+Cancelar
+Toque
+Deslizar com um dedo
+Pressionar e mover sempre arrasta
+Gestos com três e quatro dedos
+Trocar e organizar janelas, copiar e colar
+Resposta por vibração
+Aprender os gestos
+Pratique você mesmo
+Tamanho da exibição
+O tamanho do texto muda na próxima inicialização
+Efeitos visuais
+Dispositivo
+Usar o ORVA como tela inicial
+O ORVA abre ao ligar o dispositivo ou tocar em Início. Os apps Android continuam em Apps Android
+Iniciar automaticamente como tela inicial
+Falta uma configuração
+Tudo pronto
+Gerenciar
+Adicionar programas
+Encerre a área de trabalho primeiro.
+Copiar registro de atividades
+Cole em uma mensagem quando algo der errado
+Apagar tudo e recomeçar
+Exclui todos os programas e projetos instalados
+Sobre o ORVA
+Sua tela inicial anterior está de volta.
+Escolha o ORVA como app de início
+Na próxima tela, defina o ORVA como app de início. Você pode desativar isso aqui quando quiser.
+Escolher
+Mais tarde
+O Android encerra os programas de um app quando há mais de 32. Mude estas configurações uma vez.
+Uso de bateria sem restrições
+(feito)
+Desativar o limite de processos filhos
+Nas Opções do desenvolvedor, ative "Desativar restrições de processos filhos" (Disable child process restrictions). O mais rápido é pesquisar "processos".
+Ative primeiro as opções do desenvolvedor. Em Sobre o dispositivo, toque sete vezes em "Número da versão" e volte. Em aparelhos Samsung, fica em Informações do software.
+Abrir opções do desenvolvedor
+Abrir sobre o dispositivo
+Permitir uso de bateria
+Fechar
+Ainda não há registro.
+Registro de atividades copiado.
+Apagar tudo?
+Todos os programas, projetos e logins da área de trabalho serão excluídos sem volta. Copie antes o que precisar para a pasta Meu dispositivo. Os arquivos do Android não são afetados.
+Apagar
+Apagando
+Só um momento.
+Código aberto incluído
+VS Code, Claude, Firefox e outros são baixados de suas fontes oficiais durante a instalação e seguem seus próprios termos. O ORVA não é afiliado a essas empresas.
+OK
+Este dispositivo não consegue abrir.
+Status
+Instalando
+A área de trabalho está ativa
+Preparando
+Armazenamento insuficiente. Libere pelo menos 6 GB e tente de novo.
+Sem conexão com a internet. Ative o Wi-Fi e tente de novo.
+Descompactando o sistema básico
+O Android encerrou a instalação.
+Parou em: %1$s. Se acontecer de novo, copie o registro e envie para nós.
+A área de trabalho não pôde iniciar.
+Encerrando
+Toque para voltar
+Terminal
+Navegador
+Arquivos
+Editor de texto
+Programa
+Buscar um app
+Não é possível abrir este app.
+Deslize com um dedo
+O conteúdo acompanha o seu dedo.
+Pressione e solte
+Abre o menu do botão direito. Continue pressionando e mova para arrastar janelas ou arquivos.
+Afaste dois dedos
+Amplia até quatro vezes. Junte os dedos para voltar.
+Três dedos para cima
+Veja todas as janelas abertas de uma vez.
+Três dedos para o lado
+Vá direto para a janela seguinte ou anterior.
+Junte três dedos
+Copia a seleção. Afaste para colar e toque duas vezes com três dedos para desfazer.
+Quatro dedos para o lado
+Coloca a janela em metade da tela. Para cima maximiza, para baixo minimiza.
+Junte quatro dedos
+Abre o menu principal. Afaste para ver a área de trabalho.
+Voltar
+Avançar
+Pular
+Experimente na área de prática
+Concluir
+✓ Muito bem
+Toque para abrir · Deslize para cima para fechar
+Nenhuma janela aberta
+Desfazer não é usado no terminal
+Ferramentas básicas
+Node.js
+Claude
+App do Claude
+Área de trabalho
+Gestos de janela
+Navegador
+VS Code
+Java
+Toques finais
+Seguir o dispositivo
+Claro
+Escuro
+Aparência
+Modo
+Cor de destaque
+Papel de parede
+Sombras e transparência. Desative se parecer lento
+Dock e janelas
+Posição do dock
+Embaixo
+Esquerda
+Direita
+Ocultar o dock
+Nunca
+Quando uma janela cobrir
+Sempre
+Botões da janela
+Personalizar gestos
+Escolha o que cada gesto faz
+Idioma e entrada
+Idioma
+A área de trabalho muda na próxima inicialização
+Idiomas de entrada
+Relógio
+12 horas
+24 horas
+Nada
+Todas as janelas
+Próxima janela
+Janela anterior
+Menu
+Deslizar para cima
+Deslizar para baixo
+Deslizar para a esquerda
+Deslizar para a direita
+Juntar
+Afastar
+Tocar duas vezes
+Três dedos
+Quatro dedos
+Restaurar padrões
+Você poderá escolher depois de instalar.
+Esta imagem não pode ser usada.
+Começar
+Boas-vindas
+Escolha seu idioma
+Deixe do seu jeito
+Como podemos chamar você?
+Nome
+Nome da conta
+Aparece no menu e no terminal. Você pode mudar quando quiser.
+Começa com letra minúscula; apenas a–z, números, - e _
+Digitação e hora
+Como o toque deve funcionar?
+Deslize para rolar, como no celular. Segure antes para arrastar
+Arrasta na hora, como um mouse
+A tela inteira vira um touchpad
+Quais programas você quer?
+Você pode adicionar mais em Configurações
+Conversa e programação com IA
+Editor de código
+Navegador Firefox
+Kit de desenvolvimento Java
+Para funcionar sem interrupções
+Isso deixa o ORVA mais prático e estável. Você também pode fazer depois.
+Conectar arquivos do dispositivo
+Abra fotos e documentos na área de trabalho
+Tudo pronto
+Usuário
+Nome e conta
+Vale na próxima inicialização
+Mostrar a configuração inicial
+Permitir

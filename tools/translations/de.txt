@@ -1,0 +1,230 @@
+Scharf
+Ausgewogen
+Groß und schnell
+Scrollen
+Ziehen
+Trackpad
+Details ausblenden
+Details
+Neuigkeiten
+Nur neue Elemente werden installiert. Deine Dateien und Einstellungen bleiben unverändert.
+Weiter
+Der Desktop wird einmalig geladen. Verbinde WLAN und Ladegerät und schaffe mindestens 6 GB Platz.
+Installieren
+Android-Apps
+Einstellungen
+Wird installiert
+Angehalten
+Fertige Schritte werden beim Fortsetzen übersprungen.
+Fortsetzen
+Protokoll kopieren
+Wird beendet
+Deine Programme werden geschlossen.
+Der Desktop wurde geschlossen
+Möglicherweise hat Android die Hintergrundarbeit beendet. Gespeicherte Dateien sind sicher.
+Erneut starten
+Erzwungenes Beenden verhindern
+Start nicht möglich
+Erneut versuchen
+Übersprungen, da auf diesem Gerät nicht einrichtbar: %1$s
+Starten
+Zuerst eine Einstellung ändern
+Android begrenzt derzeit untergeordnete Prozesse. Bei mehreren offenen Programmen kann sich der Desktop plötzlich schließen. Das musst du nur einmal ändern.
+Anleitung zeigen
+Trotzdem starten
+Desktop
+Kopieren
+Einfügen
+Rückgängig
+Linke Hälfte
+Rechte Hälfte
+Maximieren
+Minimieren
+Werkzeugleiste
+Fenster
+Tastatur
+한/A
+Beenden
+Originalgröße
+Desktop beenden?
+Nicht gespeicherte Arbeit geht verloren. Um kurz eine andere App zu nutzen, gehe einfach zum Startbildschirm.
+Abbrechen
+Berührung
+Mit einem Finger wischen
+Gedrückt halten und bewegen zieht immer
+Gesten mit drei und vier Fingern
+Fenster wechseln und anordnen, kopieren und einfügen
+Rückmeldung durch Vibration
+Gesten lernen
+Probiere sie selbst aus
+Anzeigegröße
+Die Textgröße ändert sich beim nächsten Start
+Visuelle Effekte
+Gerät
+ORVA als Startbildschirm verwenden
+ORVA öffnet sich beim Einschalten oder mit der Home-Taste. Android-Apps bleiben unter Android-Apps erreichbar
+Als Startbildschirm automatisch starten
+Einstellung nötig
+Alles eingerichtet
+Verwalten
+Programme hinzufügen
+Beende zuerst den Desktop.
+Aktivitätsprotokoll kopieren
+Bei Problemen in eine Nachricht einfügen
+Alles löschen und neu beginnen
+Löscht alle installierten Programme und Projekte
+Über ORVA
+Dein vorheriger Startbildschirm ist wieder aktiv.
+ORVA als Start-App wählen
+Wähle auf der nächsten Seite ORVA als Start-App. Hier kannst du das jederzeit ausschalten.
+Auswählen
+Später
+Android beendet die Programme einer App, wenn es mehr als 32 sind. Ändere diese Einstellungen einmalig.
+Uneingeschränkte Akkunutzung
+(erledigt)
+Begrenzung untergeordneter Prozesse ausschalten
+Schalte in den Entwickleroptionen „Einschränkungen für untergeordnete Prozesse deaktivieren“ (Disable child process restrictions) ein. Am schnellsten geht es mit der Suche nach „Prozesse“.
+Zuerst müssen die Entwickleroptionen aktiviert werden. Tippe unter Geräteinfo siebenmal auf „Build-Nummer“ und komm zurück. Bei Samsung steht sie unter Softwareinformationen.
+Entwickleroptionen öffnen
+Geräteinfo öffnen
+Akkunutzung erlauben
+Schließen
+Noch kein Protokoll vorhanden.
+Aktivitätsprotokoll kopiert.
+Alles löschen?
+Alle Programme, Projekte und Anmeldungen im Desktop werden unwiderruflich gelöscht. Kopiere benötigte Dateien vorher in den Ordner Mein Gerät. Dateien in Android bleiben erhalten.
+Löschen
+Wird gelöscht
+Einen Moment bitte.
+Enthaltene Open-Source-Software
+VS Code, Claude, Firefox und andere werden bei der Installation aus offiziellen Quellen geladen und unterliegen ihren eigenen Bedingungen. ORVA steht in keiner Verbindung zu diesen Unternehmen.
+OK
+Dieses Gerät kann das nicht öffnen.
+Status
+Wird installiert
+Desktop läuft
+Wird vorbereitet
+Zu wenig Speicher. Schaffe mindestens 6 GB Platz und versuche es erneut.
+Keine Internetverbindung. Schalte WLAN ein und versuche es erneut.
+Basissystem wird entpackt
+Android hat die Installation beendet.
+Angehalten bei: %1$s. Falls es wieder passiert, kopiere das Protokoll und sende es uns.
+Der Desktop konnte nicht starten.
+Wird beendet
+Zum Zurückkehren tippen
+Terminal
+Browser
+Dateien
+Texteditor
+Programm
+App suchen
+Diese App kann nicht geöffnet werden.
+Mit einem Finger wischen
+Der Inhalt folgt deinem Finger.
+Gedrückt halten und loslassen
+Öffnet das Kontextmenü. Halte weiter gedrückt und bewege, um Fenster oder Dateien zu ziehen.
+Zwei Finger spreizen
+Vergrößert bis zu viermal. Zusammenziehen stellt die Größe wieder her.
+Drei Finger nach oben
+Alle offenen Fenster auf einen Blick.
+Drei Finger zur Seite
+Direkt zum nächsten oder vorherigen Fenster.
+Drei Finger zusammenziehen
+Kopiert die Auswahl. Spreizen fügt ein, Doppeltippen mit drei Fingern macht rückgängig.
+Vier Finger zur Seite
+Legt das Fenster auf eine Bildschirmhälfte. Nach oben maximiert, nach unten minimiert.
+Vier Finger zusammenziehen
+Öffnet das Hauptmenü. Spreizen zeigt den Desktop.
+Zurück
+Weiter
+Überspringen
+Probiere es im Übungsfeld
+Fertig
+✓ Gut gemacht
+Tippen zum Öffnen · Nach oben wischen zum Schließen
+Keine offenen Fenster
+Rückgängig wird im Terminal nicht verwendet
+Grundwerkzeuge
+Node.js
+Claude
+Claude-App
+Desktop
+Fenstergesten
+Browser
+VS Code
+Java
+Letzte Schritte
+Wie das Gerät
+Hell
+Dunkel
+Erscheinungsbild
+Modus
+Akzentfarbe
+Hintergrundbild
+Schatten und Transparenz. Bei Verzögerungen ausschalten
+Dock und Fenster
+Dock-Position
+Unten
+Links
+Rechts
+Dock ausblenden
+Nie
+Wenn ein Fenster es verdeckt
+Immer
+Fensterknöpfe
+Gesten anpassen
+Lege fest, was jede Geste macht
+Sprache und Eingabe
+Sprache
+Der Desktop ändert sich beim nächsten Start
+Eingabesprachen
+Uhr
+12 Stunden
+24 Stunden
+Nichts
+Alle Fenster
+Nächstes Fenster
+Vorheriges Fenster
+Menü
+Nach oben wischen
+Nach unten wischen
+Nach links wischen
+Nach rechts wischen
+Zusammenziehen
+Spreizen
+Doppeltippen
+Drei Finger
+Vier Finger
+Standard wiederherstellen
+Nach der Installation kannst du eins wählen.
+Dieses Bild kann nicht verwendet werden.
+Los geht’s
+Willkommen
+Sprache wählen
+Gestalte es nach deinem Geschmack
+Wie heißt du?
+Name
+Accountname
+Wird im Menü und im Terminal angezeigt. Du kannst ihn jederzeit ändern.
+Beginnt mit einem Kleinbuchstaben; nur a–z, Ziffern, - und _
+Eingabe und Uhrzeit
+Wie soll Berührung funktionieren?
+Wischen scrollt wie auf dem Telefon. Zum Ziehen erst halten
+Zieht sofort, wie mit einer Maus
+Der ganze Bildschirm wird zum Trackpad
+Welche Programme möchtest du?
+Weitere kannst du später in den Einstellungen hinzufügen
+KI-Chat und Programmieren
+Code-Editor
+Webbrowser Firefox
+Java-Entwicklungskit
+Damit alles stabil läuft
+Damit läuft ORVA bequemer und stabiler. Du kannst das auch später erledigen.
+Gerätedateien verbinden
+Öffne Fotos und Dokumente im Desktop
+Alles bereit
+Benutzer
+Name und Account
+Gilt ab dem nächsten Start
+Einrichtung erneut anzeigen
+Erlauben

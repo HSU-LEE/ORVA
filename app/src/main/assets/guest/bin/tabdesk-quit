@@ -1,0 +1,3 @@
+#!/bin/sh
+# Start menu "log out": ends the desktop session.
+touch /run/tabdesk/quit

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Code
+Name[ko]=Claude Code
+Exec=xfce4-terminal --geometry=110x32 --title=Claude -x bash -ic 'claude; exec bash'
+Icon=/usr/local/share/tabdesk/look/icons/claude-code.png
+Terminal=false
+Categories=Development;
+StartupWMClass=Xfce4-terminal
