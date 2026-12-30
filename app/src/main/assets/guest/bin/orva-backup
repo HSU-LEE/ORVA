@@ -8,6 +8,7 @@ case $1 in
   create)
     mountpoint -q device 2>/dev/null || [ -d device/Android ] || [ -n "$ORVA_TEST" ] || exit 3 # without the storage permission this is only an empty folder
     mkdir -p "$D" || exit 1; have=(); for f in "${WHAT[@]}"; do [ -e "$f" ] && have+=("$f"); done; [ ${#have[@]} = 0 ] && exit 1
+    rm -f "$D"/.backup-*.tar.gz # cut off by a shutdown
     n=backup-$(date +%Y%m%d-%H%M%S).tar.gz
     # Status 1 only means that a file changed while it was read.
     tar -czf "$D/.$n" --exclude=node_modules --exclude=.cache --exclude=__pycache__ "${have[@]}"; [ $? -le 1 ] || { rm -f "$D/.$n"; exit 1; }
@@ -16,6 +17,11 @@ case $1 in
     n=$(cd "$D" 2>/dev/null && ls backup-[0-9]*.tar.gz 2>/dev/null | sort | tail -1); [ -n "$n" ] || exit 4
     list=$(tar -tzf "$D/$n" 2>/dev/null) || exit 1; have=(); for f in "${WHAT[@]}"; do grep -qE "^${f//./\\.}(/|$)" <<< "$list" && have+=("$f"); done
     [ ${#have[@]} = 0 ] && exit 1
-    tar -xzf "$D/$n" --keep-newer-files "${have[@]}" 2>/dev/null; [ $? -le 1 ] && echo "$n";;
+    # Work: whatever is newer now stays. Settings: a fresh system has just made its own, so the ones from the backup win,
+    # and what stood there is kept as *.before-restore.
+    work=() own=(); for f in "${have[@]}"; do case $f in projects|Documents|Pictures) work+=("$f");; *) own+=("$f");; esac; done
+    rc=0; [ ${#work[@]} = 0 ] || tar -xzf "$D/$n" --keep-newer-files "${work[@]}" 2>/dev/null || [ $? = 1 ] || rc=1
+    [ ${#own[@]} = 0 ] || tar -xzf "$D/$n" --backup=simple --suffix=.before-restore "${own[@]}" 2>/dev/null || [ $? = 1 ] || rc=1
+    [ $rc = 0 ] && echo "$n";;
   *) echo "orva-backup create | restore"; exit 2;;
 esac

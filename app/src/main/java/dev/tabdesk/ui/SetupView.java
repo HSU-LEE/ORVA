@@ -12,7 +12,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.function.Consumer;
@@ -26,7 +25,15 @@ public class SetupView extends FrameLayout {
 
     private final Pages pages;
     private final LinearLayout content, dots;
-    private final ScrollView scroll;
+    private final Scroll scroll;
+    private final FrameLayout foot;
+    /** Room for the bars around the screen: above it scrolls with the page, below it stays under the buttons. */
+    @Override public void setPadding(int l, int t, int r, int b) {
+        if (foot == null) return;
+        int p = Ui.dp(getContext(), 24);
+        scroll.setPadding(l, t, r, 0);
+        foot.setPadding(l + p, Ui.dp(getContext(), 8), r + p, b + p);
+    }
     private final TextView back, next;
     private int at;
 
@@ -37,7 +44,7 @@ public class SetupView extends FrameLayout {
         setBackground(Ui.page(c));
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
-        scroll = new ScrollView(c);
+        scroll = new Scroll(c);
         scroll.setFillViewport(true);
         FrameLayout mid = new FrameLayout(c);
         content = new Column(c, 640);
@@ -46,7 +53,7 @@ public class SetupView extends FrameLayout {
         mid.addView(content, new LayoutParams(-1, -1, Gravity.CENTER_HORIZONTAL));
         scroll.addView(mid, new LayoutParams(-1, -1));
         col.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        FrameLayout foot = new FrameLayout(c);
+        foot = new FrameLayout(c);
         int p = Ui.dp(c, 24);
         foot.setPadding(p, Ui.dp(c, 8), p, p);
         back = Ui.button(c, c.getString(R.string.t_back), false, v -> go(at - 1, -1));

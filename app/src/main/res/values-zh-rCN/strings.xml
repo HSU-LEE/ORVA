@@ -302,7 +302,7 @@
     <string name="s_backup_why">将项目、文稿和程序设置保存到设备的 ORVA 文件夹</string>
     <string name="s_backup_about">不包含登录信息。但项目中的密码或密钥文件也会保存，有文件权限的其他应用可以读取。</string>
     <string name="s_restore">从备份恢复</string>
-    <string name="s_restore_about">从最新备份恢复。现在更新的文件会保留。</string>
+    <string name="s_restore_about">从最新备份恢复。现在更新的项目和文稿会保留。设置将替换为备份中的内容，当前设置保存为“.before-restore”。</string>
     <string name="s_backed_up">已备份：%1$s</string>
     <string name="s_restored">已恢复：%1$s</string>
     <string name="s_backup_failed">未能完成备份操作</string>

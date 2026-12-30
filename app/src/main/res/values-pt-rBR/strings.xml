@@ -302,7 +302,7 @@
     <string name="s_backup_why">Salva projetos, documentos e ajustes na pasta ORVA do dispositivo</string>
     <string name="s_backup_about">Os logins ficam de fora. Senhas ou chaves nos seus projetos também são salvas, e outros apps com acesso a arquivos podem lê-las.</string>
     <string name="s_restore">Restaurar backup</string>
-    <string name="s_restore_about">Usa o backup mais recente. Arquivos mais novos são mantidos.</string>
+    <string name="s_restore_about">Usa o backup mais recente. Projetos e documentos mais novos são mantidos. Os ajustes vêm do backup; os atuais ficam como “.before-restore”.</string>
     <string name="s_backed_up">Backup feito: %1$s</string>
     <string name="s_restored">Restaurado: %1$s</string>
     <string name="s_backup_failed">Não foi possível concluir o backup</string>

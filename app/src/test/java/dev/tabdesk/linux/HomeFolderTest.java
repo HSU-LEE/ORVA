@@ -17,4 +17,10 @@ public class HomeFolderTest {
     /** Up to 2.0 the folder was /home/dev and the name a link to it. */
     @Test public void upgradesFromLink() throws Exception { Files.createSymbolicLink(new File(home, "alex").toPath(), Paths.get("dev")); Account.moveHome(home, "alex"); check("alex"); }
     @Test public void beforeTheUserExists() throws Exception { File e = tmp.newFolder("empty"); Account.moveHome(e, "alex"); assertEquals(0, e.list().length); }
+    /** A picture saved under a name that was only going to be used must neither stop the next start nor be lost. */
+    @Test public void somethingAlreadyStandsThere() throws Exception {
+        Account.moveHome(home, "alex"); new File(home, "kim/Pictures").mkdirs(); Files.write(new File(home, "kim/Pictures/a.png").toPath(), new byte[]{1});
+        Account.moveHome(home, "kim"); check("kim"); assertTrue(new File(home, "kim/Recovered/Pictures/a.png").exists()); assertTrue(new File(home, "alex/work").exists());
+        Account.moveHome(home, "kim"); check("kim");
+    }
 }

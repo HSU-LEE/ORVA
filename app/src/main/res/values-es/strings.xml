@@ -302,7 +302,7 @@
     <string name="s_backup_why">Guarda proyectos, documentos y ajustes en la carpeta ORVA del dispositivo</string>
     <string name="s_backup_about">No incluye los inicios de sesión. Las contraseñas o claves de tus proyectos sí se guardan, y otras apps con acceso a archivos pueden leerlas.</string>
     <string name="s_restore">Restaurar la copia</string>
-    <string name="s_restore_about">Usa la copia más reciente. Los archivos más nuevos se conservan.</string>
+    <string name="s_restore_about">Usa la copia más reciente. Los proyectos y documentos más nuevos se conservan. Los ajustes se toman de la copia; los actuales quedan como «.before-restore».</string>
     <string name="s_backed_up">Copia guardada: %1$s</string>
     <string name="s_restored">Restaurado: %1$s</string>
     <string name="s_backup_failed">No se pudo completar la copia</string>

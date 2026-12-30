@@ -300,7 +300,7 @@ Sauvegarder
 Enregistre projets, documents et réglages dans le dossier ORVA de l'appareil
 Les connexions sont exclues. Les mots de passe ou clés de vos projets sont inclus et lisibles par les apps ayant accès aux fichiers.
 Restaurer la sauvegarde
-Utilise la dernière sauvegarde. Les fichiers plus récents sont conservés.
+Utilise la dernière sauvegarde. Les projets et documents plus récents sont conservés. Les réglages viennent de la sauvegarde ; les actuels restent en « .before-restore ».
 Sauvegardé : %1$s
 Restauré : %1$s
 La sauvegarde n'a pas abouti

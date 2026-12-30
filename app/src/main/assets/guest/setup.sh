@@ -143,7 +143,8 @@ java_packages() { dpkg-query -W -f '${Package}\n' '*-jdk-headless' '*-jre-headle
 java_ok() { local j; for j in /usr/lib/jvm/java-*/bin/java; do timeout 60 "$j" "$@" -version && return 0; done; return 1; }
 java_jdk() {
   local log=/home/dev/java-install.log o good= had
-  had=$(java_packages) # a JDK the person installed themselves is not ours to remove
+  # A JDK the person installed themselves is not ours to remove. Only complete ones count: the rest is left over from a run that was cut off.
+  had=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' '*-jdk-headless' '*-jre-headless' ca-certificates-java java-common 2>/dev/null | sed -n 's/^ii  *//p' | sort || true)
   $APT update # the lists are gone after an earlier completed setup
   inst default-jdk-headless && java_ok && return 0
   unset JAVA_TOOL_OPTIONS # the options below must be judged on their own
@@ -178,7 +179,7 @@ claude_app() {
   # Without the recommended QEMU packages: Cowork needs hardware virtualization, which apps cannot use here.
   $APT update; inst claude-desktop gnome-keyring libayatana-appindicator3-1 libasound2t64 socat exo-utils
   mkdir -p /home/dev/.local/share/applications
-  sed 's#^Exec=claude-desktop#Exec=/usr/local/bin/claude-desktop#' /usr/share/applications/com.anthropic.Claude.desktop > /home/dev/.local/share/applications/com.anthropic.Claude.desktop
+  sed 's#^Exec=claude-desktop#Exec=/usr/local/bin/claude-desktop#' /usr/share/applications/com.anthropic.Claude.desktop > /home/dev/.local/share/applications/com.anthropic.Claude.desktop || true # the session makes it again
 }
 finish() {
   scripts; sudoers; shell_rc
@@ -201,7 +202,7 @@ broken=$(dpkg-query -W -f '${db:Status-Eflag} ${Package}\n' | sed -n 's/^reinstr
 $APT -f install || true
 # A mark is only worth something while its program is there; versions before 2.0 set some too early.
 command -v firefox-esr >/dev/null || rm -f "$MARK/browser"
-command -v claude-desktop >/dev/null || rm -f "$MARK/claudeapp"
+[ -x /usr/bin/claude-desktop ] || rm -f "$MARK/claudeapp"
 command -v xdotool >/dev/null || rm -f "$MARK/gestures"
 command -v Xvnc >/dev/null || rm -f "$MARK/desktop"
 command -v pulseaudio >/dev/null || rm -f "$MARK/sound"

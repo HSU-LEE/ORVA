@@ -45,6 +45,10 @@ public final class Prefs {
     /** The desktop's locale name, e.g. ko_KR. Languages without a region get their usual one. */
     public static String posix(Locale l) {
         String lang = l.getLanguage(), region = l.getCountry();
+        String[] known = java.util.Map.of("ko", "KR", "ja", "JP", "zh", "CN TW HK SG", "vi", "VN", "pt", "BR PT", "de", "DE AT CH BE LU LI IT", "fr", "FR CA BE CH LU",
+                "en", "US GB CA AU IN IE NZ ZA SG PH HK NG", "es", "ES MX AR CO CL PE VE EC GT CU BO DO HN PY SV NI CR PA UY PR US").getOrDefault(lang, region).split(" ");
+        // A Korean tablet can well be set to another region; Debian has no such locale, and everything would be English.
+        if (!java.util.Arrays.asList(known).contains(region)) region = "";
         if (region.length() != 2) region = java.util.Map.of("ko", "KR", "ja", "JP", "zh", "CN", "es", "ES", "fr", "FR", "de", "DE", "pt", "BR", "en", "US", "vi", "VN").getOrDefault(lang, "");
         return lang.length() == 2 && region.length() == 2 ? lang + "_" + region : "en_US";
     }

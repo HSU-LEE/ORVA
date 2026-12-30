@@ -99,7 +99,7 @@ final class KeyboardPages {
         t.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 12));
         t.setFocusableInTouchMode(true);
         AlertDialog d = new AlertDialog.Builder(a).setTitle(a.cmdName(c)).setMessage(s(R.string.s_press_shortcut)).setView(t)
-                .setNeutralButton(R.string.s_default, (x, i) -> { set.p.edit().remove("k_" + c.name()).apply(); a.applyPrefs(); shortcuts(); })
+                .setNeutralButton(R.string.s_default, (x, i) -> store(c, c.chord))
                 .setPositiveButton(R.string.t_nothing, (x, i) -> store(c, 0)).setNegativeButton(R.string.t_cancel, null).create();
         Keys k = keys();
         k.release();

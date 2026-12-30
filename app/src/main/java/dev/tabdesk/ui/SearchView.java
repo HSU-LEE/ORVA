@@ -73,7 +73,7 @@ public class SearchView extends FrameLayout {
         list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), Ui.dp(c, 8));
-        scroll = new ScrollView(c) {
+        scroll = new Scroll(c) {
             @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(Math.min(Ui.dp(c, 440), MeasureSpec.getSize(h)), MeasureSpec.AT_MOST)); }
         };
         scroll.addView(list);

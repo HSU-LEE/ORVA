@@ -72,7 +72,15 @@ public final class Account {
         }
         if (real == null) real = dev;
         if (!real.exists()) return; // the user is still to be created
-        if (!real.equals(want) && !real.renameTo(want)) throw new IOException("rename " + real + " to " + want);
+        if (!real.equals(want)) {
+            // Something may already stand there, such as pictures saved under the new name too early. Nothing of it is lost.
+            File aside = null;
+            if (want.exists()) {
+                for (int i = 1; aside == null || aside.exists(); i++) aside = new File(real, "Recovered" + (i == 1 ? "" : " " + i));
+                if (!want.renameTo(aside)) throw new IOException("rename " + want + " to " + aside);
+            }
+            if (!real.renameTo(want)) throw new IOException("rename " + real + " to " + want);
+        }
         // Programs such as Claude Code store full paths, so every earlier name keeps leading here.
         for (String n : names) if (!n.equals(login) && !new File(home, n).exists()) Files.createSymbolicLink(new File(home, n).toPath(), java.nio.file.Paths.get(login));
     }

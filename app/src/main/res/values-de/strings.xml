@@ -302,7 +302,7 @@
     <string name="s_backup_why">Sichert Projekte, Dokumente und Einstellungen im Ordner ORVA des Geräts</string>
     <string name="s_backup_about">Anmeldungen bleiben außen vor. Passwörter oder Schlüssel in Projekten werden mitgesichert und sind für Apps mit Dateizugriff lesbar.</string>
     <string name="s_restore">Aus Sicherung wiederherstellen</string>
-    <string name="s_restore_about">Nutzt die neueste Sicherung. Neuere Dateien bleiben erhalten.</string>
+    <string name="s_restore_about">Nutzt die neueste Sicherung. Neuere Projekte und Dokumente bleiben erhalten. Einstellungen kommen aus der Sicherung; die jetzigen bleiben als „.before-restore“.</string>
     <string name="s_backed_up">Gesichert: %1$s</string>
     <string name="s_restored">Wiederhergestellt: %1$s</string>
     <string name="s_backup_failed">Sicherung konnte nicht abgeschlossen werden</string>

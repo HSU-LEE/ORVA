@@ -300,7 +300,7 @@ Hacer copia de seguridad
 Guarda proyectos, documentos y ajustes en la carpeta ORVA del dispositivo
 No incluye los inicios de sesión. Las contraseñas o claves de tus proyectos sí se guardan, y otras apps con acceso a archivos pueden leerlas.
 Restaurar la copia
-Usa la copia más reciente. Los archivos más nuevos se conservan.
+Usa la copia más reciente. Los proyectos y documentos más nuevos se conservan. Los ajustes se toman de la copia; los actuales quedan como «.before-restore».
 Copia guardada: %1$s
 Restaurado: %1$s
 No se pudo completar la copia

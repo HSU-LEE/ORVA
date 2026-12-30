@@ -71,6 +71,7 @@ final class Tools {
             @Override public void key(int keysym) { desktop.tap(keysym); }
             @Override public void modifier(int bit) { a.arm(bit); }
         });
+        if (brightness >= 0) shine();
         root.addView(strip, new FrameLayout.LayoutParams(-1, dp(48), Gravity.BOTTOM));
     }
     private int dp(float v) { return Ui.dp(a, v); }
@@ -79,6 +80,7 @@ final class Tools {
     View[] padded() { return new View[]{search, panel, picker}; }
     boolean open() { return search.open() || panel.open() || picker.open() || area.open(); }
     boolean close() {
+        gone();
         if (!open()) return false;
         search.hide(); panel.hide(); picker.hide(); area.hide();
         return true;
@@ -91,7 +93,7 @@ final class Tools {
     void search() {
         close();
         File root = LinuxService.root(a);
-        Catalog c = new Catalog(root, set.login());
+        Catalog c = new Catalog(root, LinuxService.login(a));
         if (catalog == null) catalog = c;
         search.show();
         Locale l = a.getResources().getConfiguration().getLocales().get(0);
@@ -108,7 +110,7 @@ final class Tools {
         List<Item> out = new ArrayList<>();
         if (q.isEmpty()) return out;
         String sum = Calc.of(q);
-        if (sum != null) out.add(new Item(null, R.drawable.i_calc, sum, s(R.string.s_copy_result), null, () -> { a.toClipboard(sum); a.hud.show(s(R.string.t_copy)); }));
+        if (sum != null) out.add(new Item(null, R.drawable.i_calc, sum, s(R.string.s_copy_result), null, () -> { a.toClipboard(sum); desktop.sendClipboard(sum); a.hud.show(s(R.string.t_copy)); }));
         String low = q.toLowerCase(Locale.ROOT);
         if (catalog != null) for (Catalog.Entry e : catalog.find(q, true, 5)) out.add(new Item(picture(e.icon), R.drawable.i_windows, e.name, e.about, null, () -> LinuxService.act("open " + e.path)));
         int n = 0;
@@ -139,7 +141,7 @@ final class Tools {
 
     // ---- control centre ----
 
-    void panel() { search.hide(); picker.hide(); fillPanel(); panel.reveal(); }
+    void panel() { gone(); search.hide(); picker.hide(); fillPanel(); panel.reveal(); }
     private void fillPanel() {
         panel.begin();
         panel.tile(R.drawable.i_mode, s(R.string.t_dark), null, !set.light(), () -> { set.set("theme", set.light() ? 2 : 1); a.restyle(); });
@@ -156,15 +158,16 @@ final class Tools {
         float b = a.getWindow().getAttributes().screenBrightness;
         int system = Settings.System.getInt(a.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128) * 100 / 255;
         panel.slider(R.drawable.i_sun, s(R.string.s_brightness), 100, b < 0 ? Math.min(100, system) : Math.round(b * 100), v -> {
-            WindowManager.LayoutParams lp = a.getWindow().getAttributes();
-            lp.screenBrightness = Math.max(0.02f, v / 100f);
-            a.getWindow().setAttributes(lp);
+            brightness = Math.max(0.02f, v / 100f);
+            shine();
         });
         AudioManager am = a.getSystemService(AudioManager.class);
         panel.slider(R.drawable.i_volume, s(R.string.s_volume), am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), am.getStreamVolume(AudioManager.STREAM_MUSIC), v -> am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0));
         panel.note(usage());
         panel.notices(s(R.string.s_from_desktop), s(R.string.s_no_notices), s(R.string.s_clear), LinuxService.NOTICES, () -> { LinuxService.NOTICES.clear(); fillPanel(); });
     }
+    private static float brightness = -1; // the device's own; ours lasts as long as the app
+    private void shine() { WindowManager.LayoutParams lp = a.getWindow().getAttributes(); lp.screenBrightness = brightness; a.getWindow().setAttributes(lp); }
     private String usage() {
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         a.getSystemService(ActivityManager.class).getMemoryInfo(m);
@@ -191,6 +194,7 @@ final class Tools {
         if (set.num("night", 0, 3) == 2) a.main.postDelayed(minute, 60_000);
     }
     void stop() { a.main.removeCallbacks(minute); }
+    void end() { for (Runnable x : new Runnable[]{minute, late, goOn, gone}) a.main.removeCallbacks(x); }
 
     // ---- earlier copies, emoji, short forms ----
 
@@ -202,7 +206,7 @@ final class Tools {
         CLIPS.addFirst(t);
         if (CLIPS.size() > 30) CLIPS.removeLast();
     }
-    void clips() { search.hide(); panel.hide(); picker.lines(a.cmdName(Keys.Cmd.CLIPS), s(R.string.s_no_clips), new ArrayList<>(CLIPS), this::insert); }
+    void clips() { gone(); search.hide(); panel.hide(); picker.lines(a.cmdName(Keys.Cmd.CLIPS), s(R.string.s_no_clips), new ArrayList<>(CLIPS), this::insert); }
 
     private static final String[] EMOJI = {
             "😀 😄 😁 😅 😂 🙂 😉 😊 😍 😘 😋 😎 🤩 🤔 🤨 😐 😏 🙄 😬 😌 😴 😷 🤒 🥳 😇 🥲 😢 😭 😤 😡 😱 😳 🤯 🥺 🤗 🤫",
@@ -212,6 +216,7 @@ final class Tools {
             "✅ ❌ ⚠️ ❓ ❗ ⛔ 🚫 ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔄 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🚧 🏁 💬 🔔 🔕",
             "☕ 🍵 🍺 🍷 🍎 🍌 🍓 🍞 🍕 🍔 🍜 🍣 🍚 🍰 🍫 🐶 🐱 🐻 🐼 🦊 🐧 🐢 🦉 🏠 🏢 🚗 ✈️"};
     void emoji() {
+        gone();
         search.hide(); panel.hide();
         List<String> groups = new ArrayList<>(Arrays.asList(EMOJI));
         groups.add(0, set.get("emoji", ""));
@@ -225,17 +230,27 @@ final class Tools {
         });
     }
     private Runnable restore;
+    private String hadText, hadPicture;
     /** Puts text where the cursor is, by way of the clipboard: that works in every program and with every input method. */
     void insert(String text) {
-        String had = restore == null ? DesktopView.clipboard() : before;
-        before = had;
-        if (restore != null) a.main.removeCallbacks(restore);
+        if (restore == null) { hadText = Clip.desktop; hadPicture = Clip.picture; } else a.main.removeCallbacks(restore);
         desktop.sendClipboard(text);
-        a.main.postDelayed(() -> LinuxService.act("paste"), 120);
-        restore = () -> { restore = null; if (had != null && !had.equals(text)) desktop.sendClipboard(had); };
-        a.main.postDelayed(restore, 1500);
+        a.main.postDelayed(() -> LinuxService.act("insert"), 120);
+        restore = () -> {
+            restore = null;
+            if (!text.equals(Clip.desktop)) return; // something new was copied meanwhile
+            if (hadPicture != null) picture(hadPicture); else if (hadText != null && !hadText.equals(text)) desktop.sendClipboard(hadText);
+        };
+        a.main.postDelayed(restore, 8000); // normally much earlier, see inserted()
     }
-    private String before;
+    /** The desktop has pressed the paste key. The program fetches the text right after that. */
+    void inserted() {
+        a.main.postDelayed(desktop::resume, 150);
+        if (restore == null) return;
+        a.main.removeCallbacks(restore);
+        a.main.postDelayed(restore, 1200);
+    }
+    private void picture(String path) { Clip.picture = path; Clip.desktop = null; Clip.ours = false; LinuxService.act("image " + path); }
 
     private String pending;
     private int typed;
@@ -243,17 +258,21 @@ final class Tools {
     void expand(String text, int length) {
         pending = text;
         typed = length;
+        desktop.pause(); // what is typed from now on belongs behind the text
         LinuxService.act("im");
         a.main.postDelayed(late, 900);
+        a.main.removeCallbacks(goOn);
+        a.main.postDelayed(goOn, 4000);
     }
-    private final Runnable late = () -> inputMethod("?");
+    private final Runnable late = () -> inputMethod("?"), goOn = () -> desktopGoOn();
+    private void desktopGoOn() { desktop.resume(); }
     void inputMethod(String name) {
         if (pending == null) return;
         a.main.removeCallbacks(late);
         String text = pending;
         pending = null;
-        if (!name.isEmpty() && !name.startsWith("keyboard")) { desktop.tap(' '); return; }
-        for (int i = 0; i < typed; i++) desktop.tap(KeyMap.BACKSPACE);
+        if (!name.isEmpty() && !name.startsWith("keyboard")) { desktop.tapNow(' '); desktop.resume(); return; }
+        for (int i = 0; i < typed; i++) desktop.tapNow(KeyMap.BACKSPACE);
         insert(text + " ");
     }
 
@@ -265,13 +284,13 @@ final class Tools {
         a.hud.show(s(R.string.s_draw_area));
         area.start(v -> { Rect r = desktop.toDesktop(v); keep(desktop.crop(r.left, r.top, r.width(), r.height(), 1)); });
     }
-    void shotWindow() { close(); a.nextWindows(w -> { if (w.isEmpty()) a.hud.show(s(R.string.t_no_open_windows)); else keep(desktop.crop(w.get(0).x, w.get(0).y, w.get(0).w, w.get(0).h, 1)); }); }
+    void shotWindow() { close(); a.nextWindows("list", w -> { w.removeIf(x -> x.minimized); if (w.isEmpty()) a.hud.show(s(R.string.t_no_open_windows)); else keep(desktop.crop(w.get(0).x, w.get(0).y, w.get(0).w, w.get(0).h, 1)); }); }
 
     private void keep(Bitmap b) {
         if (b == null) return;
         String name = "screenshot-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".png";
         File dir = new File(LinuxService.home(a), "Pictures"), f = new File(dir, name);
-        String inside = "/home/" + set.login() + "/Pictures/" + name;
+        String inside = "/home/" + LinuxService.login(a) + "/Pictures/" + name;
         new Thread(() -> {
             boolean ok = false;
             dir.mkdirs();
@@ -280,7 +299,7 @@ final class Tools {
             a.main.post(() -> {
                 if (a.isDestroyed()) return;
                 if (!done) { a.hud.show(s(R.string.s_shot_failed)); return; }
-                LinuxService.act("image " + inside); // ready to paste, for instance into Claude
+                picture(inside); // ready to paste, for instance into Claude
                 show(b, f, inside);
             });
         }, "picture").start();
@@ -301,12 +320,10 @@ final class Tools {
         v.setOnClickListener(x -> { gone(); LinuxService.act("open " + inside); });
         card.addView(v, new LinearLayout.LayoutParams(dp(240), -2));
         card.addView(Ui.text(a, s(R.string.s_saved_pictures), 13, Ui.SOFT));
-        LinearLayout row = new LinearLayout(a);
+        dev.tabdesk.ui.Flow row = new dev.tabdesk.ui.Flow(a, 8);
         row.addView(Ui.button(a, s(R.string.s_open), false, x -> { gone(); LinuxService.act("open " + inside); }));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.leftMargin = dp(8);
-        row.addView(Ui.button(a, s(R.string.s_share), false, x -> { gone(); share(f); }), lp);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
+        row.addView(Ui.button(a, s(R.string.s_share), false, x -> { gone(); share(f); }));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(240), -2);
         rp.topMargin = dp(8);
         card.addView(row, rp);
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
@@ -316,7 +333,7 @@ final class Tools {
         a.main.postDelayed(gone, 6000);
     }
     private final Runnable gone = this::gone;
-    private void gone() { if (card != null) { a.root.removeView(card); card = null; } }
+    void gone() { if (card != null) { a.root.removeView(card); card = null; } }
     private void share(File f) {
         try {
             ContentValues v = new ContentValues();
@@ -334,7 +351,7 @@ final class Tools {
 
     void forceQuit() {
         close();
-        a.nextWindows(w -> {
+        a.nextWindows("list all", w -> {
             if (w.isEmpty()) { a.hud.show(s(R.string.t_no_open_windows)); return; }
             String[] names = new String[w.size()];
             for (int i = 0; i < names.length; i++) { Win x = w.get(i); names[i] = Ui.appName(a, x.app) + "  ·  " + x.title; }

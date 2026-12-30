@@ -302,7 +302,7 @@
     <string name="s_backup_why">Enregistre projets, documents et réglages dans le dossier ORVA de l\'appareil</string>
     <string name="s_backup_about">Les connexions sont exclues. Les mots de passe ou clés de vos projets sont inclus et lisibles par les apps ayant accès aux fichiers.</string>
     <string name="s_restore">Restaurer la sauvegarde</string>
-    <string name="s_restore_about">Utilise la dernière sauvegarde. Les fichiers plus récents sont conservés.</string>
+    <string name="s_restore_about">Utilise la dernière sauvegarde. Les projets et documents plus récents sont conservés. Les réglages viennent de la sauvegarde ; les actuels restent en « .before-restore ».</string>
     <string name="s_backed_up">Sauvegardé : %1$s</string>
     <string name="s_restored">Restauré : %1$s</string>
     <string name="s_backup_failed">La sauvegarde n\'a pas abouti</string>

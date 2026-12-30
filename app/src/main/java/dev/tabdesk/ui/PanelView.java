@@ -7,7 +7,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -30,11 +29,12 @@ public class PanelView extends FrameLayout {
         this.onClose = onClose;
         setClickable(true);
         setOnClickListener(v -> hide());
-        ScrollView sv = new ScrollView(c);
-        sv.setVerticalScrollBarEnabled(false);
+        Scroll sv = new Scroll(c);
+        // The card stays in place and its content scrolls inside.
+        sv.setBackground(Ui.shape(c, Ui.light ? 0xf5f3f4f7 : 0xf5171b22, 28));
+        sv.setClipToOutline(true);
         col = new Column(c, 380);
         col.setPadding(Ui.dp(c, 16), Ui.dp(c, 16), Ui.dp(c, 16), Ui.dp(c, 16));
-        col.setBackground(Ui.shape(c, Ui.light ? 0xf5f3f4f7 : 0xf5171b22, 28));
         col.setClickable(true);
         sv.addView(col);
         LayoutParams lp = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
@@ -62,7 +62,6 @@ public class PanelView extends FrameLayout {
         w.setOrientation(LinearLayout.VERTICAL);
         w.setPadding(Ui.dp(c, 12), 0, 0, 0);
         TextView n = Ui.text(c, name, 14, fg);
-        n.setMaxLines(2);
         w.addView(n);
         if (state != null) { TextView s = Ui.text(c, state, 12, on ? fg : Ui.SOFT); s.setSingleLine(true); w.addView(s); }
         t.addView(w, new LinearLayout.LayoutParams(0, -2, 1));

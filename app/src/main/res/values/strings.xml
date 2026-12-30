@@ -303,7 +303,7 @@
     <string name="s_backup_why">Saves projects, documents and program settings in the device\'s ORVA folder</string>
     <string name="s_backup_about">Sign-ins are left out. Passwords or keys inside your projects are saved too, and other apps with file access can read them.</string>
     <string name="s_restore">Restore from backup</string>
-    <string name="s_restore_about">Uses the latest backup. Files that are newer now stay as they are.</string>
+    <string name="s_restore_about">Uses the latest backup. Projects and documents that are newer now stay as they are. Settings are taken from the backup; the present ones are kept as “.before-restore”.</string>
     <string name="s_backed_up">Backed up: %1$s</string>
     <string name="s_restored">Restored: %1$s</string>
     <string name="s_backup_failed">The backup could not be completed</string>

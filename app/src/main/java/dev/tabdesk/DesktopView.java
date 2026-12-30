@@ -114,7 +114,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
                     rfb = c;
                     painted = false;
                     main.postDelayed(giveUp, 15_000);
-                    if (shared != null) c.assumeClipboard(shared);
+                    if (Clip.ours && Clip.desktop != null) c.setClipboard(Clip.desktop); else c.assumeClipboard(Clip.desktop);
                     c.start();
                     askSize();
                     if (host != null) host.onConnected();
@@ -128,7 +128,15 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
 
     private boolean connecting;
     void disconnect() { connecting = false; main.removeCallbacks(giveUp); RfbClient c = rfb; rfb = null; if (c != null) c.close(); }
-    void sendClipboard(String t) { RfbClient c = rfb; if (c != null && !t.equals(shared)) { shared = t; c.setClipboard(t); } }
+    /** Puts text on the desktop's clipboard. */
+    void sendClipboard(String t) {
+        RfbClient c = rfb;
+        if (c == null || t.isEmpty()) return;
+        Clip.desktop = t;
+        Clip.ours = true;
+        Clip.picture = null;
+        c.setClipboard(t);
+    }
     private void askSize() { RfbClient c = rfb; if (c != null && getWidth() > 0) c.resize(desktopW(), desktopH()); }
 
     /** One per connection, called on its reader thread; a late goodbye from an old one changes nothing. */
@@ -137,15 +145,19 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         private boolean current() { return client == rfb; }
         @Override public void onSize(int w, int h) { fw = w; fh = h; }
         @Override public void onFrame() { if (current()) { fresh = true; draw(); } }
-        @Override public void onClipboard(String t) { main.post(() -> { if (current() && host != null) { shared = t; host.onDesktopClipboard(t); } }); }
+        @Override public void onClipboard(String t) { main.post(() -> { 
+            if (!current()) return;
+            Clip.desktop = t;
+            Clip.ours = false;
+            if (t == null) return;
+            Clip.picture = null;
+            if (host != null) host.onDesktopClipboard(t);
+        }); }
         @Override public void onClosed(Throwable cause) { main.post(() -> { if (!current()) return; rfb = null; if (host != null) host.onDisconnected(); }); }
     }
-    /** The last text that crossed between Android and the desktop; outlives connections and activities. */
-    private static String shared;
-    static String clipboard() { return shared; }
 
     /** The activity is gone for good. */
-    void destroy() { disconnect(); host = null; renderer.getLooper().quitSafely(); }
+    void destroy() { main.removeCallbacksAndMessages(null); disconnect(); host = null; renderer.getLooper().quitSafely(); }
 
     /** Evening colours: less blue the higher this is, 0 to 1. */
     void setWarm(float w) {
@@ -411,6 +423,19 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
 
     // ---- keyboard ----
 
+    /** Keys typed while a short form is being replaced; they follow once the text is in place. */
+    private java.util.ArrayDeque<int[]> waiting;
+    void pause() { if (waiting == null) waiting = new java.util.ArrayDeque<>(); }
+    void resume() {
+        java.util.ArrayDeque<int[]> w = waiting;
+        waiting = null;
+        RfbClient c = rfb;
+        if (w != null && c != null) for (int[] k : w) c.key(k[0], k[1] == 1);
+    }
+    /** Past the waiting ones. */
+    void tapNow(int keysym) { RfbClient c = rfb; if (c != null) { c.key(keysym, true); c.key(keysym, false); } }
+    private void key(RfbClient c, int keysym, boolean down) { if (waiting != null) waiting.add(new int[]{keysym, down ? 1 : 0}); else c.key(keysym, down); }
+
     boolean hangulKey = true;
     private int accent;
     private final SparseIntArray held = new SparseIntArray(); // key code -> keysym sent on press
@@ -423,7 +448,16 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         held.delete(e.getKeyCode());
         if (e.getKeyCode() == repeating) stopRepeat();
         RfbClient c = rfb;
-        if (k != 0 && c != null) c.key(k, false);
+        if (k != 0 && c != null) key(c, k, false);
+    }
+    /** The key of the last command, while it is still down. */
+    private int opener;
+    /** True for the rest of that key press: held a little long, it must not type into the page it has just opened. */
+    boolean leftover(KeyEvent e) {
+        if (opener == 0 || e.getKeyCode() != opener) return false;
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { opener = 0; return false; } // pressed anew
+        if (e.getAction() == KeyEvent.ACTION_UP) opener = 0;
+        return true;
     }
     private int passed; // the key last sent on with Ctrl in place of the command key
 
@@ -443,7 +477,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
             held.delete(raw);
             if (raw == repeating) stopRepeat();
             if (raw == passed) passed = 0;
-            if (k != 0) c.key(k, false);
+            if (k != 0) key(c, k, false);
             return true;
         }
         if (again && raw != passed) return true; // repeated below, at the speed the person chose
@@ -451,13 +485,14 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         if (code == 0 || Keys.role(code) == Keys.META) return true; // the desktop never sees the command key
         boolean leftAlt = (ms & KeyEvent.META_ALT_LEFT_ON) != 0 || (ms & (KeyEvent.META_ALT_ON | KeyEvent.META_ALT_RIGHT_ON)) == KeyEvent.META_ALT_ON;
         int mods = keys.mods(e.isMetaPressed(), e.isCtrlPressed(), leftAlt, e.isShiftPressed());
+        if (again && (mods & Keys.META) == 0) return true; // the command key was let go first
         boolean modifier = Keys.role(code) != 0;
         if (!modifier) {
             Keys.Cmd cmd = keys.find(mods, code);
             if (cmd != null) {
                 snippets.forget();
                 releaseKeys(c);
-                if (!again && host != null) host.onCommand(cmd);
+                if (!again) { opener = raw; if (host != null) host.onCommand(cmd); }
                 return true;
             }
         }
@@ -483,16 +518,16 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         if ((mods & Keys.META) != 0 && !modifier) {
             passed = raw;
             // No command of ours: the program gets it with Ctrl, where the same letters mean the same things.
-            c.key(KeyMap.CTRL, true);
-            c.key(k, true);
-            c.key(k, false);
-            c.key(KeyMap.CTRL, false);
+            key(c, KeyMap.CTRL, true);
+            key(c, k, true);
+            key(c, k, false);
+            key(c, KeyMap.CTRL, false);
             return true;
         }
         if (!modifier && !again && remember(k, mods)) return true;
         if (stickyMods != 0 && !modifier) { tap(k); return true; }
         held.put(raw, k);
-        c.key(k, true);
+        key(c, k, true);
         if (!modifier && code != KeyEvent.KEYCODE_LANGUAGE_SWITCH && k != KeyMap.HANGUL) { stopRepeat(); repeating = raw; main.postDelayed(repeat, repeatDelay); }
         return true;
     }
@@ -505,7 +540,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
             int k = held.get(repeating, 0);
             if (c == null || k == 0) return;
             if (k == KeyMap.BACKSPACE) snippets.backspace(); else snippets.forget();
-            c.key(k, true);
+            key(c, k, true);
             main.postDelayed(this, repeatEvery);
         }
     };
@@ -515,6 +550,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
         if (k == KeyMap.BACKSPACE && (mods & (Keys.CTRL | Keys.ALT)) == 0) { snippets.backspace(); return false; }
         int cp = k >= 0x01000000 ? k & 0xffffff : k;
         if (k >= 0xff00 && k <= 0xffff || (mods & (Keys.CTRL | Keys.ALT)) != 0) { snippets.forget(); return false; }
+        if (waiting != null) { snippets.forget(); return false; }
         String text = snippets.typed(cp);
         if (text == null || host == null) return false;
         host.onExpand(text, snippets.take());
@@ -524,7 +560,7 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
     /** Lets go of everything the desktop thinks is held, so that a command starts from a clean state. */
     private void releaseKeys(RfbClient c) {
         stopRepeat();
-        for (int i = 0; i < held.size(); i++) c.key(held.valueAt(i), false);
+        for (int i = 0; i < held.size(); i++) key(c, held.valueAt(i), false);
         held.clear();
     }
 
@@ -542,15 +578,16 @@ public class DesktopView extends SurfaceView implements SurfaceHolder.Callback, 
             m |= S_CTRL;
         }
         int[] with = {KeyMap.CTRL, KeyMap.ALT, KeyMap.SHIFT};
-        for (int i = 0; i < 3; i++) if ((m & 1 << i) != 0) c.key(with[i], true);
-        c.key(keysym, true);
-        c.key(keysym, false);
-        for (int i = 2; i >= 0; i--) if ((m & 1 << i) != 0) c.key(with[i], false);
+        for (int i = 0; i < 3; i++) if ((m & 1 << i) != 0) key(c, with[i], true);
+        key(c, keysym, true);
+        key(c, keysym, false);
+        for (int i = 2; i >= 0; i--) if ((m & 1 << i) != 0) key(c, with[i], false);
     }
 
     private void type(CharSequence s) { s.codePoints().forEach(cp -> tap(KeyMap.fromChar(cp))); }
 
     void releaseAll() {
+        resume();
         RfbClient c = rfb;
         if (c != null) releaseKeys(c);
         held.clear();

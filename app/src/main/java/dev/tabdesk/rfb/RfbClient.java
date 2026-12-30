@@ -24,6 +24,7 @@ public class RfbClient {
         void onSize(int w, int h);
         /** Pixels changed; read them with {@link #withFrame}. Called on the reader thread. */
         void onFrame();
+        /** Text was copied in the desktop; null if it was something else. */
         void onClipboard(String text);
         void onClosed(Throwable cause);
     }
@@ -96,7 +97,7 @@ public class RfbClient {
 
     /** Offers text to the desktop. Before the server has said that it takes UTF-8, the offer waits. */
     public synchronized void setClipboard(String text) {
-        if (text == null || text.isEmpty() || text.equals(localClip)) return;
+        if (text == null || text.isEmpty()) return;
         localClip = text;
         if (extClip) outbox.add(clip(CLIP_NOTIFY | CLIP_TEXT, null)); else offerWaits = true;
     }
@@ -235,6 +236,7 @@ public class RfbClient {
             }
         } else if ((flags & CLIP_NOTIFY) != 0) {
             if ((flags & CLIP_TEXT) != 0) outbox.add(clip(CLIP_REQUEST | CLIP_TEXT, null));
+            else { localClip = null; listener.onClipboard(null); } // a picture, or nothing
         } else if ((flags & CLIP_PEEK) != 0) {
             outbox.add(clip(CLIP_NOTIFY | (localClip == null ? 0 : CLIP_TEXT), null));
         } else if ((flags & CLIP_REQUEST) != 0) {

@@ -85,4 +85,18 @@ public class TypingTest {
     }
     @Test public void repeatsOfAKeyPressedElsewhereAreIgnored() { for (int i = 1; i < 9; i++) key(ACTION_DOWN, KEYCODE_ESCAPE, 0, i); assertEquals("", out()); }
     @Test public void aPassedOnCommandRepeats() { down(KEYCODE_META_LEFT, M); down(KEYCODE_J, M); key(ACTION_DOWN, KEYCODE_J, M, 1); assertEquals("+ffe3 +j -j -ffe3 +ffe3 +j -j -ffe3", out()); }
+    @Test public void keysWaitWhileAShortFormIsReplaced() {
+        v.pause(); press(KEYCODE_H, 0); press(KEYCODE_I, 0); assertEquals("", out()); v.tapNow(KeyMap.BACKSPACE); assertEquals("+ff08 -ff08", out());
+        v.resume(); assertEquals("+h -h +i -i", out()); press(KEYCODE_A, 0); assertEquals("+a -a", out());
+    }
+    @Test public void releasingTheCommandKeyFirstTypesNothing() { down(KEYCODE_META_LEFT, M); down(KEYCODE_P, M); up(KEYCODE_META_LEFT, 0); out(); key(ACTION_DOWN, KEYCODE_P, 0, 1); key(ACTION_DOWN, KEYCODE_P, 0, 2); assertEquals("", out()); }
+    @Test public void clipboards() {
+        Clip.reset(); v.sendClipboard("one"); assertTrue(Clip.ours); assertEquals("one", Clip.desktop);
+        Clip.picture = "/x.png"; v.sendClipboard("two"); assertNull("text replaces a picture", Clip.picture); Clip.reset(); assertNull(Clip.desktop);
+    }
+    @Test public void aHeldShortcutDoesNotTypeIntoWhatItOpened() {
+        down(KEYCODE_META_LEFT, M); down(KEYCODE_SPACE, M); assertEquals("SEARCH", acts());
+        assertTrue(v.leftover(new KeyEvent(1, 2, ACTION_DOWN, KEYCODE_SPACE, 1))); assertFalse(v.leftover(new KeyEvent(1, 2, ACTION_DOWN, KEYCODE_A, 0)));
+        assertTrue(v.leftover(new KeyEvent(1, 3, ACTION_UP, KEYCODE_SPACE, 0))); assertFalse("a new space is typed", v.leftover(new KeyEvent(4, 4, ACTION_DOWN, KEYCODE_SPACE, 0)));
+    }
 }

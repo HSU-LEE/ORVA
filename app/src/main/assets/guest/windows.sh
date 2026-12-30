@@ -6,18 +6,18 @@ win_class() { xprop -id "$1" WM_CLASS 2>/dev/null | sed 's/.*= //; s/"//g'; }
 # Desktops: win_space sets CUR (from 0) and COUNT.
 win_space() { local v; v=$(xprop -root _NET_CURRENT_DESKTOP _NET_NUMBER_OF_DESKTOPS 2>/dev/null)
   [[ $v =~ CURRENT_DESKTOP[^=]*=\ ([0-9]+) ]] && CUR=${BASH_REMATCH[1]} || CUR=0; [[ $v =~ NUMBER_OF[^=]*=\ ([0-9]+) ]] && COUNT=${BASH_REMATCH[1]} || COUNT=1; }
-# Normal windows as "id desktop class", oldest first (the wallpaper and the panel are left out).
-win_all() { wmctrl -lx 2>/dev/null | awk '$2 >= 0 && tolower($3) !~ /xfdesktop|xfce4-panel|wrapper-2|whiskermenu/ {print $1, $2, $3}'; }
+# Normal windows as "id desktop class", oldest first (the wallpaper and the panel are left out). Desktop -1 = on all of them.
+win_all() { wmctrl -lx 2>/dev/null | awk 'tolower($3) !~ /xfdesktop|xfce4-panel|wrapper-2|whiskermenu/ {print $1, $2, $3}'; }
 # Ids of the windows on the desktop in view.
-win_ids() { win_space; win_all | awk -v c="$CUR" '$2 == c {print $1}'; }
+win_ids() { win_space; win_all | awk -v c="$CUR" '$2 == c || $2 == -1 {print $1}'; }
 
 # The window a gesture is meant for. After "show desktop" the active one is the wallpaper, which must be left alone.
 win_target() { local a i; a=$(win_active); [ -n "$a" ] && for i in $(win_ids); do [ "$((i))" = "$a" ] && { echo "$a"; return; }; done; }
 
 # Prints one line per window, top of the stack first: id|x|y|w|h|minimized|class|title
-win_list() {
+win_list() { # "all": every desktop, not only the one in view
   local ids stack id info; local -A cls title min geo; win_space; echo "@@SPC $CUR $COUNT"
-  while read -r id _ c _ t; do ids+=" $id"; cls[$((id))]=${c##*.}; title[$((id))]=$t; done < <(wmctrl -lx | awk -v c="$CUR" '$2 == c && tolower($3) !~ /xfdesktop|xfce4-panel|wrapper-2|whiskermenu/')
+  while read -r id _ c _ t; do ids+=" $id"; cls[$((id))]=${c##*.}; title[$((id))]=$t; done < <(wmctrl -lx | awk -v c="$CUR" -v all="$1" '(all || $2 == c || $2 == -1) && tolower($3) !~ /xfdesktop|xfce4-panel|wrapper-2|whiskermenu/')
   if [ -n "$ids" ]; then
     local args=(); for id in $ids; do args+=(getwindowgeometry --shell "$id"); done
     local w x y ww
@@ -45,8 +45,10 @@ win_cycle() { # 1 = next, -1 = previous, in a fixed order so that back always un
 }
 win_place() { # left | right : half of the area above the taskbar
   local a wa x y w h l r t b; a=$(win_target); [ -z "$a" ] && return
-  read -r x y w h < <(xprop -root _NET_WORKAREA | sed 's/.*= //; s/,//g')
+  # Four numbers for every desktop; the first four will do, they are all the same.
+  read -r x y w h _ < <(xprop -root _NET_WORKAREA | sed 's/.*= //; s/,//g')
   read -r l r t b < <(xprop -id "$a" _NET_FRAME_EXTENTS | sed -n 's/.*= //; s/,//gp'); : "${l:=0}" "${r:=0}" "${t:=0}" "${b:=0}"
+  [[ "$x$y$w$h$l$r$t$b" =~ ^[0-9]+$ && -n $h ]] || return
   wmctrl -ir "$a" -b remove,maximized_vert,maximized_horz
   local half=$((w / 2)); [ "$1" = right ] && x=$((x + w - half))
   wmctrl -ir "$a" -e "0,$x,$y,$((half - l - r)),$((h - t - b))"
@@ -72,7 +74,7 @@ win_key() { # an editing command, sent the way the front program expects it
 win_app() {
   local a c id d k mine=() rest=(); a=$(win_target); [ -z "$a" ] && return; win_space
   c=$(wmctrl -lx | while read -r id _ k _; do [ "$((id))" = "$a" ] && echo "$k"; done)
-  while read -r id d k; do [ "$d" = "$CUR" ] || continue; if [ "$k" = "$c" ]; then mine+=("$id"); else rest+=("$id"); fi; done < <(win_all)
+  while read -r id d k; do [ "$d" = "$CUR" ] || [ "$d" = -1 ] || continue; if [ "$k" = "$c" ]; then mine+=("$id"); else rest+=("$id"); fi; done < <(win_all)
   case $1 in
     same) local i; for i in "${!mine[@]}"; do [ "$((mine[i]))" = "$a" ] && wmctrl -ia "${mine[$(( (i + 1) % ${#mine[@]} ))]}"; done;;
     hide) for id in "${mine[@]}"; do xdotool windowminimize "$((id))"; done;;
@@ -108,7 +110,8 @@ win_kill() { # for a program that no longer answers
 win_act() {
   local a
   case $1 in
-    list) win_list;;
+    list) win_list "$2";;
+    insert) win_key paste; echo "@@HUD !inserted";;
     next) win_cycle 1;; prev) win_cycle -1;;
     desktop) if wmctrl -m | grep -q 'mode: ON'; then wmctrl -k off; else wmctrl -k on; fi;;
     left|right) win_place "$1";;

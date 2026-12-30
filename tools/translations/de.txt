@@ -300,7 +300,7 @@ Sichern
 Sichert Projekte, Dokumente und Einstellungen im Ordner ORVA des Geräts
 Anmeldungen bleiben außen vor. Passwörter oder Schlüssel in Projekten werden mitgesichert und sind für Apps mit Dateizugriff lesbar.
 Aus Sicherung wiederherstellen
-Nutzt die neueste Sicherung. Neuere Dateien bleiben erhalten.
+Nutzt die neueste Sicherung. Neuere Projekte und Dokumente bleiben erhalten. Einstellungen kommen aus der Sicherung; die jetzigen bleiben als „.before-restore“.
 Gesichert: %1$s
 Wiederhergestellt: %1$s
 Sicherung konnte nicht abgeschlossen werden

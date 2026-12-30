@@ -300,7 +300,7 @@ Fazer backup
 Salva projetos, documentos e ajustes na pasta ORVA do dispositivo
 Os logins ficam de fora. Senhas ou chaves nos seus projetos também são salvas, e outros apps com acesso a arquivos podem lê-las.
 Restaurar backup
-Usa o backup mais recente. Arquivos mais novos são mantidos.
+Usa o backup mais recente. Projetos e documentos mais novos são mantidos. Os ajustes vêm do backup; os atuais ficam como “.before-restore”.
 Backup feito: %1$s
 Restaurado: %1$s
 Não foi possível concluir o backup

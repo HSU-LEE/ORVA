@@ -9,7 +9,7 @@ export GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx LIBGL_ALWAYS_
 export MOZ_CRASHREPORTER_DISABLE=1 NO_AT_BRIDGE=1 GTK_A11Y=none GTK_USE_PORTAL=0 GSETTINGS_BACKEND=keyfile GIO_USE_VOLUME_MONITOR=unix GVFS_DISABLE_FUSE=1
 export XDG_CONFIG_DIRS=/etc/xdg XDG_DATA_DIRS=/usr/local/share:/usr/share XAUTHORITY=$HOME/.Xauthority
 cd "$HOME"
-locale -a 2>/dev/null | grep -qi "^${LANG%%.*}.utf-\\?8$" || export LANG=C.UTF-8
+locale -a 2>/dev/null | grep -qi "^${LANG%%.*}.utf-\\?8$" || { locale -a 2>/dev/null | grep -qi "^en_US.utf-\\?8$" && export LANG=en_US.UTF-8 || export LANG=C.UTF-8; }
 # The screen first: it gets ready while the rest is being prepared.
 rm -rf /tmp/.X1-lock /tmp/.X11-unix/X1 "$RUN/x.sock" "$RUN/a.sock" "$RUN/quit" "$XDG_RUNTIME_DIR"
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"; mkdir -p -m 1777 /tmp/.X11-unix /tmp/.ICE-unix
@@ -50,11 +50,16 @@ export DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRES
 
 # All of this only if something changed since the last start: a choice, the programs, the wallpaper, the person's css or the app.
 look_load
-now() { echo "$LOOK $DPI $LANG $CHOSEN $(stat -c %Y "$G" /usr/share/applications /usr/share/xfce4/panel/plugins "$RUN/wallpaper" "$HOME/.config/gtk-3.0/user.css" 2>/dev/null | tr '\n' ' ')"; }
+installed() { stat -c %Y "$G" /usr/share/applications /usr/share/xfce4/panel/plugins 2>/dev/null | tr '\n' ' '; }
+SYS=$(installed) # as it is at the start: what is installed later gets its menu entries at the next one
+now() { echo "$LOOK $DPI $LANG $CHOSEN $SYS$(stat -c %Y "$RUN/wallpaper" "$HOME/.config/gtk-3.0/user.css" 2>/dev/null | tr '\n' ' ')"; }
+# Written only after xfconfd has saved (it waits five seconds): otherwise being killed early would leave half a look for good.
+stamp_soon() { rm -f "$HOME/.config/orva-applied"; [ ${#SENT[@]} -gt 5 ] && STAMP=$(now) STAMP_AT=$((SECONDS + 10)); }
+STAMP=
 if [ "$(cat .config/orva-applied 2>/dev/null)" != "$(now)" ]; then
 # The panel's parts inside the panel instead of one process each; again after a package update.
 inside=$(grep -li '^X-XFCE-Internal=false' /usr/share/xfce4/panel/plugins/{whiskermenu,systray,docklike}.desktop 2>/dev/null)
-[ -n "$inside" ] && sed -i 's/^X-XFCE-Internal=.*/X-XFCE-Internal=true/I' $inside
+[ -n "$inside" ] && sed -i 's/^X-XFCE-Internal=.*/X-XFCE-Internal=true/I' $inside; SYS=$(installed)
 launchers_apply
 browser_apply
 dock_apply
@@ -66,7 +71,7 @@ set_x xfce4-panel $M/show-command-logout bool true
 look_apply
 places_apply
 inputs_apply
-now > .config/orva-applied
+stamp_soon
 fi
 clock_apply
 
@@ -83,13 +88,25 @@ for i in "${!CMDS[@]}"; do launch "$i"; [ "$i" = 1 ] && sleep 0.5; done
 [ -n "$ORVA_NAME" ] && ! git config --global user.name >/dev/null 2>&1 && git config --global user.name "$ORVA_NAME"
 echo "@@READY"
 
+stop_part() { # with a limit: a part that does not react must not hold up everything else
+  local p=${PIDS[$1]}; kill "$p" 2>/dev/null
+  for _ in $(seq 20); do kill -0 "$p" 2>/dev/null || break; sleep 0.1; done
+  kill -9 "$p" 2>/dev/null; wait "$p" 2>/dev/null; TRIES[$1]=0
+}
+look_again() {
+  look_load; look_apply; clock_apply; stop_part 2; launch 2; stamp_soon
+  local want; look_get want inputs '[a-z,]*' ''
+  # The input method writes its list when it ends, so it has to end first.
+  [ "$(cat "$HOME/.config/orva-inputs" 2>/dev/null)" = "=$want" ] || { stop_part 4; inputs_apply; launch 4; }
+}
 while kill -0 $XPID 2>/dev/null && [ ! -e "$RUN/quit" ]; do
+  [ -n "$STAMP" ] && [ $SECONDS -ge $STAMP_AT ] && { echo "$STAMP" > "$HOME/.config/orva-applied"; STAMP=; }
   read -r -t 5 line; rc=$?
   if [ $rc -eq 0 ]; then
     [ "$line" = quit ] && break
     # shellcheck disable=SC2086
     # The panel reads its style only when it starts; the loop below brings it back at once.
-    if [ "$line" = "act look" ]; then look_load; look_apply; clock_apply; TRIES[2]=0; kill "${PIDS[2]}"; wait "${PIDS[2]}" 2>/dev/null; launch 2; continue; fi
+    if [ "$line" = "act look" ]; then look_again; continue; fi
     case $line in "act status "*) clock_apply ${line#act status }; continue;; esac
     case $line in "act open "*|"act image "*) line=${line#act }; path_act "${line%% *}" "${line#* }"; continue;; "act backup "*) backup_act "${line#act backup }"; continue;; esac
     case $line in "act "*) set -f; win_act ${line#act }; set +f;; esac
@@ -104,7 +121,7 @@ while kill -0 $XPID 2>/dev/null && [ ! -e "$RUN/quit" ]; do
 done
 # Ask every window to close, as its button would, so that programs can save. Then wait a little.
 for i in $(win_all | cut -d" " -f1); do wmctrl -ic "$i"; done
-for _ in $(seq 16); do [ -z "$(win_all)" ] && break; sleep 0.25; done
+end=$((SECONDS + 4)); while [ $SECONDS -lt $end ] && [ -n "$(win_all)" ]; do sleep 0.25; done
 # Not by user: /proc shows Android's number, not ours. PRoot only lets us reach our own programs anyway.
 pkill -TERM -x 'claude-desktop|code|firefox-esr' 2>/dev/null && sleep 0.7
 kill "${PIDS[@]}" 2>/dev/null; sleep 0.3

@@ -26,7 +26,7 @@ public class PickerView extends FrameLayout {
         setClickable(true);
         setOnClickListener(v -> hide());
         setFocusableInTouchMode(true);
-        scroll = new ScrollView(c) {
+        scroll = new Scroll(c) {
             @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(Math.min(Ui.dp(c, 460), MeasureSpec.getSize(h)), MeasureSpec.AT_MOST)); }
         };
         scroll.setBackground(Ui.shape(c, Ui.light ? 0xf7fbfbfd : 0xf51d222a, 24));
@@ -85,6 +85,8 @@ public class PickerView extends FrameLayout {
             for (String e : g.split(" ")) {
                 if (!glyphs.hasGlyph(e)) continue; // newer than this Android
                 TextView t = Ui.text(c, e, 24, Ui.TEXT);
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, cell * 0.56f); // follows the cell, not the text size
+                t.setIncludeFontPadding(false);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(Ui.pressable(c, 0, 12));
                 t.setFocusable(true);

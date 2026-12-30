@@ -166,6 +166,19 @@ public class ScreensTest {
         Tools over = (Tools) get(a, "over"); over.strip.setVisibility(android.view.View.VISIBLE); over.strip.bringToFront(); a.arm(DesktopView.S_CTRL); shot(a, "strip"); over.strip.setVisibility(android.view.View.GONE);
         a.run(Keys.Cmd.SWITCHER); a.onSpaces(1, 3); a.onWindows(new java.util.ArrayList<>()); shot(a, "spaces");
     }
+    @Test @Config(qualifiers = "ko-rKR-w1318dp-h824dp-land-340dpi") public void edges() throws Exception {
+        p.edit().putBoolean("setupDone", true).putInt("theme", 2).commit();
+        MainActivity a = open(); a.openFromDesktop();
+        android.view.View v = (android.view.View) get(a, "settings"); v.setPadding(0, 72, 0, 96);
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        android.widget.ScrollView sv = (android.widget.ScrollView) get(v, "sv"); sv.scrollTo(0, 900); shot(a, "edges");
+        sv.fullScroll(android.view.View.FOCUS_DOWN); shot(a, "edges-end");
+    }
+    @Test public void oddWordsFromProgramsDoNoHarm() throws Exception {
+        p.edit().putBoolean("setupDone", true).commit(); MainActivity a = open();
+        for (String t : new String[]{" ", "", "!", "! ", "!space", "!space x y", "!space 2", "!space 2 3", "!create", "!restore", "!inserted", "!backupfail", "!nowindow", "plain"}) { a.onHint(t); a.say(t); }
+        Tools.remember("x"); a.onDesktopClipboard("from the desktop"); assertEquals("from the desktop", Clip.android);
+    }
     private static Object get(Object o, String name) throws Exception { java.lang.reflect.Field f = o.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(o); }
     private static android.widget.EditText field(android.view.ViewGroup g) {
         for (int i = g.getChildCount() - 1; i >= 0; i--) {

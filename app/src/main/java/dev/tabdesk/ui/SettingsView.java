@@ -9,7 +9,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -21,13 +20,19 @@ public class SettingsView extends FrameLayout {
     private final LinearLayout col;
     private final Runnable onClose;
     private LinearLayout group;
+    private final Scroll sv;
+    /** Every page keeps its place while the settings are open. */
+    private final java.util.Map<String, Integer> places = new java.util.HashMap<>();
+    private String shown = "";
+    /** Room for the bars around the screen; it scrolls with the page. */
+    @Override public void setPadding(int l, int t, int r, int b) { if (sv != null) sv.setPadding(l, t, r, b); }
 
     public SettingsView(Context c, Runnable onClose) {
         super(c);
         this.onClose = onClose;
         setBackground(Ui.page(c));
         setClickable(true);
-        ScrollView sv = new ScrollView(c);
+        sv = new Scroll(c);
         FrameLayout mid = new FrameLayout(c);
         col = new Column(c, 760);
         col.setPadding(Ui.dp(c, 24), Ui.dp(c, 28), Ui.dp(c, 24), Ui.dp(c, 48));
@@ -48,17 +53,21 @@ public class SettingsView extends FrameLayout {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.dp(getContext(), 48));
         lp.rightMargin = Ui.dp(getContext(), 16);
         top.addView(b, 0, lp);
-        ((ScrollView) getChildAt(0)).scrollTo(0, 0);
     }
     public void begin(String title) {
+        places.put(shown, sv.getScrollY());
+        shown = title;
+        int y = places.getOrDefault(title, 0);
+        sv.scrollTo(0, 0);
+        if (y > 0) sv.post(() -> { if (title.equals(shown)) sv.scrollTo(0, y); });
         col.removeAllViews();
         LinearLayout top = new LinearLayout(getContext());
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(Ui.bold(getContext(), title, 28), new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(Ui.bold(getContext(), title, narrow() ? 22 : 28), new LinearLayout.LayoutParams(0, -2, 1));
         top.addView(Ui.button(getContext(), getContext().getString(R.string.t_close), true, v -> hide()), new LinearLayout.LayoutParams(-2, Ui.dp(getContext(), 48)));
         col.addView(top);
     }
-    public void reveal() { Ui.enter(this); }
+    public void reveal() { places.clear(); sv.scrollTo(0, 0); Ui.enter(this); }
     public void hide() { if (open()) { setVisibility(GONE); onClose.run(); } }
 
     public void section(String name) {
@@ -108,7 +117,14 @@ public class SettingsView extends FrameLayout {
             icon = 0;
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        if (end != null && !(below && narrow())) r.addView(end);
+        if (end != null && !(below && narrow())) {
+            if (end instanceof TextView) {
+                ((TextView) end).setMaxWidth(Math.round(Math.min(Ui.dp(c, 760), getResources().getDisplayMetrics().widthPixels) * 0.42f));
+                ((TextView) end).setGravity(Gravity.END);
+                end.setPadding(Ui.dp(c, 12), 0, 0, 0);
+            }
+            r.addView(end);
+        }
         r.setOnClickListener(l);
         group.addView(r);
         if (end != null && below && narrow()) {

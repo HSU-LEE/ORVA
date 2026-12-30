@@ -302,7 +302,7 @@
     <string name="s_backup_why">プロジェクト、書類、設定を端末のORVAフォルダに保存します</string>
     <string name="s_backup_about">ログイン情報は含みません。ただしプロジェクト内のパスワードや鍵も保存され、ファイル権限のある他のアプリから読めます。</string>
     <string name="s_restore">バックアップから復元</string>
-    <string name="s_restore_about">最新のバックアップから復元します。今のほうが新しいファイルはそのまま残します。</string>
+    <string name="s_restore_about">最新のバックアップから復元します。プロジェクトと書類は、今のほうが新しければそのまま残します。設定はバックアップのものに置き換え、今の設定は「.before-restore」として残します。</string>
     <string name="s_backed_up">バックアップしました：%1$s</string>
     <string name="s_restored">復元しました：%1$s</string>
     <string name="s_backup_failed">バックアップを完了できませんでした</string>

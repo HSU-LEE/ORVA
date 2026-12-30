@@ -70,7 +70,10 @@ public class SwitcherView extends FrameLayout {
         spaces.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams sp = new LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         sp.topMargin = Ui.dp(c, 24);
-        addView(spaces, sp);
+        HorizontalScrollView run = new HorizontalScrollView(c);
+        run.setHorizontalScrollBarEnabled(false);
+        run.addView(spaces);
+        addView(run, sp);
         setVisibility(GONE);
     }
     /** The desktops there are, the one in view first counted from 0. */

@@ -36,6 +36,12 @@ public class AppDrawer extends FrameLayout {
     private final Adapter adapter = new Adapter();
     private final Runnable onClose;
 
+    private GridView grid;
+    /** The list of apps runs on behind the navigation bar. */
+    @Override public void setPadding(int l, int t, int r, int b) {
+        super.setPadding(l, t, r, 0);
+        if (grid != null) grid.setPadding(0, Ui.dp(getContext(), 20), 0, b + Ui.dp(getContext(), 40));
+    }
     public AppDrawer(Context c, Runnable onClose) {
         super(c);
         this.onClose = onClose;
@@ -68,7 +74,9 @@ public class AppDrawer extends FrameLayout {
             sp.topMargin = Ui.dp(c, 14);
             col.addView(search, sp);
         }
-        GridView grid = new GridView(c);
+        grid = new GridView(c);
+        grid.setVerticalFadingEdgeEnabled(true);
+        grid.setFadingEdgeLength(Ui.dp(c, 24));
         grid.setNumColumns(GridView.AUTO_FIT);
         grid.setColumnWidth(Ui.dp(c, narrow ? 84 : 116));
         grid.setVerticalSpacing(Ui.dp(c, 8));
@@ -106,7 +114,7 @@ public class AppDrawer extends FrameLayout {
                 a.info = r;
                 found.add(a);
             }
-            Collator k = Collator.getInstance(Locale.KOREAN);
+            Collator k = Collator.getInstance(getResources().getConfiguration().getLocales().get(0));
             found.sort((a, b) -> k.compare(a.name, b.name));
             post(() -> { all.clear(); all.addAll(found); filter(); });
             for (App a : found) { a.icon = a.info.loadIcon(pm); }

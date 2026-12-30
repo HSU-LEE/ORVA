@@ -41,6 +41,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import dev.tabdesk.Clip;
 import dev.tabdesk.MainActivity;
 import dev.tabdesk.Prefs;
 import dev.tabdesk.R;
@@ -155,7 +156,12 @@ public class LinuxService extends Service {
     }
     /** The desktop's file system, and the person's folder in it as Android sees it. */
     public static File root(Context c) { return new File(base(c), "debian"); }
-    public static File home(Context c) { return new File(root(c), "home/" + new Prefs(c).login()); }
+    public static File home(Context c) { return new File(root(c), "home/" + login(c)); }
+    /** The account as it is now; a new name chosen in the settings only counts from the next start. */
+    public static String login(Context c) {
+        try { String l = Account.current(read(new File(root(c), "etc/passwd"))); if (l != null) return l; } catch (IOException e) { /* not installed yet */ }
+        return new Prefs(c).login();
+    }
     /** What programs said, newest first. */
     public static final List<dev.tabdesk.ui.PanelView.Notice> NOTICES = new ArrayList<>();
     public static File wallpaper(Context c) { return new File(base(c), "run/wallpaper"); }
@@ -225,6 +231,7 @@ public class LinuxService extends Service {
 
     private void install() {
         skipped = null;
+        String wanted = stamp(this); // what is being installed now, whatever is chosen meanwhile
         try {
             if (base(this).getParentFile().getUsableSpace() < 6L << 30 && !pc.rootfs.exists())
                 throw new IOException(getString(R.string.t_not_enough_storage_free_up_at));
@@ -267,8 +274,8 @@ public class LinuxService extends Service {
             int code = p.waitFor();
             if (!done[0]) throw new IOException(code == 137 || code == 9
                     ? getString(R.string.t_android_ended_the_installation) : getString(R.string.t_stopped_at_1_s_if_it, text));
-            write(new File(pc.base, "installed"), stamp(this));
-            set(State.OFF, 0, 0, "");
+            write(new File(pc.base, "installed"), wanted);
+            set(upToDate(this) ? State.OFF : State.NOT_INSTALLED, 0, 0, "");
         } catch (Exception e) {
             Log.e(TAG, "install", e);
             append(e.toString());
@@ -370,22 +377,26 @@ public class LinuxService extends Service {
 
     private void session(int w, int h, int dpi) {
         String problem = null;
+        Clip.reset();
+        android.os.FileObserver links = new android.os.FileObserver(new File(pc.run, "open").getPath(), android.os.FileObserver.MOVED_TO) {
+            @Override public void onEvent(int e, String name) { if (name != null) link(new File(pc.run, "open/" + name)); }
+        };
+        Sound sound = new Sound(new File(pc.run, "a.sock"));
+        boolean listening = false;
         try {
             prepare();
             socket(this).delete();
+            new File(pc.run, "a.sock").delete();
             new Prefs(this).writeDesktop(pc.run);
             for (File f : list(new File(pc.run, "open"))) f.delete();
             if (state == State.STOPPING) return; // switched off while still getting ready
             Process p = spawn(false, Arrays.asList("/bin/bash", "/usr/local/bin/tabdesk-session", "" + w, "" + h, "" + dpi));
             process = p;
             if (state == State.STOPPING) quit(p);
-            android.os.FileObserver links = new android.os.FileObserver(new File(pc.run, "open").getPath(), android.os.FileObserver.MOVED_TO) {
-                @Override public void onEvent(int e, String name) { if (name != null) link(new File(pc.run, "open/" + name)); }
-            };
             links.startWatching();
-            Sound sound = new Sound(new File(pc.run, "a.sock"));
             sound.start();
             registerReceiver(battery, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            listening = true;
             boolean[] bye = {false};
             pump(p, line -> {
                 if (line.equals("@@READY") && state == State.STARTING) set(State.RUNNING, 0, 0, "");
@@ -398,19 +409,21 @@ public class LinuxService extends Service {
                 else if (line.equals("@@BYE")) bye[0] = true;
             });
             append("exit code " + p.waitFor());
-            links.stopWatching();
-            sound.end();
-            unregisterReceiver(battery);
             if (!bye[0] && state != State.STOPPING)
                 problem = state == State.STARTING ? getString(R.string.t_the_desktop_could_not_start) : "killed";
         } catch (Exception e) {
             Log.e(TAG, "session", e);
             append(e.toString());
-            problem = e.getMessage();
+            // A shutdown that had to be forced ends in an exception, too; it is still a shutdown.
+            if (state != State.STOPPING) problem = getString(R.string.t_the_desktop_could_not_start) + "\n" + e.getMessage();
         } finally {
+            links.stopWatching();
+            sound.end();
+            if (listening) unregisterReceiver(battery);
             process = null;
             new Prefs(this).set("offSinceBoot", boot(this));
-            set(State.OFF, 0, 0, problem == null ? "" : problem);
+            // A language or program chosen meanwhile is installed before the next start.
+            set(problem != null || upToDate(this) ? State.OFF : State.NOT_INSTALLED, 0, 0, problem == null ? "" : problem);
         }
     }
 
@@ -449,7 +462,7 @@ public class LinuxService extends Service {
                 p.getOutputStream().flush();
             } catch (IOException ignored) { }
             try {
-                if (!p.waitFor(8, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+                if (!p.waitFor(12, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
             } catch (InterruptedException ignored) { }
         }, "stop").start();
     }
@@ -479,7 +492,7 @@ public class LinuxService extends Service {
                 NOTICES.add(0, new dev.tabdesk.ui.PanelView.Notice(title, body, System.currentTimeMillis()));
                 if (NOTICES.size() > 50) NOTICES.remove(50);
                 if (new Prefs(this).on("quiet", false)) return;
-                if (observer instanceof MainActivity && ((MainActivity) observer).showing()) { observer.onHint(body.isEmpty() ? title : title + " · " + body); return; }
+                if (observer instanceof MainActivity && ((MainActivity) observer).showing()) { ((MainActivity) observer).say(body.isEmpty() ? title : title + " · " + body); return; }
                 PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
                 getSystemService(NotificationManager.class).notify("desktop", (int) (System.nanoTime() >> 20), new Notification.Builder(this, "desktop").setSmallIcon(R.drawable.ic_stat)
                         .setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true).build());

@@ -24,6 +24,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -92,6 +93,9 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         super.onCreate(b);
         prefs = set.p;
         Ui.theme(set.light(), set.accent());
+        // The whole screen belongs to the window, whatever the camera or the edges take; pages keep clear by themselves.
+        if (Build.VERSION.SDK_INT >= 30) { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; getWindow().setAttributes(lp); }
+        getWindow().setLayout(-1, -1);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.INK));
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.INK);
@@ -152,6 +156,10 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         int now = n.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         if (night >= 0 && night != now && set.num("theme", 0, 3) == 0) restyle();
         night = now;
+        // Split screen, a moved divider or a turned device: everything is measured again for the new window.
+        root.requestLayout();
+        root.requestApplyInsets();
+        if (settings.open()) refillSettings();
         if (smallest != n.smallestScreenWidthDp) { getIntent().putExtra("settings", settings.open()); recreate(); } // folded, unfolded, or moved to another display
     }
     private int smallest;
@@ -198,7 +206,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         // Nothing to draw while hidden; programs in the desktop keep running.
         desktop.disconnect();
     }
-    @Override protected void onDestroy() { LinuxService.unobserve(this); desktop.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { LinuxService.unobserve(this); over.end(); desktop.destroy(); super.onDestroy(); }
     void refresh() { if (!isDestroyed()) LinuxService.observe(this); }
 
     // ---- start page ----
@@ -210,7 +218,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     private int scale() { return Math.max(0, Math.min(prefs.getInt("scale", 1), 2)); }
 
     private void buildPage() {
-        ScrollView sv = new ScrollView(this);
+        ScrollView sv = new dev.tabdesk.ui.Scroll(this);
         sv.setFillViewport(true);
         sv.setBackground(Ui.page(this));
         sv.setClickable(true);
@@ -243,14 +251,12 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
         primary = Ui.button(this, "", true, null);
         primary.setTextSize(18);
         col.addView(primary, new LinearLayout.LayoutParams(dp(240), dp(56)));
-        LinearLayout row = new LinearLayout(this);
+        ViewGroup row = new dev.tabdesk.ui.Flow(this, 12, true);
         second = Ui.button(this, "", false, null);
         third = Ui.button(this, "", false, null);
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, dp(48));
-        gap.leftMargin = dp(12);
-        row.addView(second, new LinearLayout.LayoutParams(-2, dp(48)));
-        row.addView(third, gap);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
+        row.addView(second, new ViewGroup.LayoutParams(-2, -2));
+        row.addView(third, new ViewGroup.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(20);
         col.addView(row, rp);
         log = Ui.text(this, "", 12, Ui.SOFT);
@@ -488,7 +494,7 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     }
     private java.util.function.Consumer<List<Win>> asked;
     /** Hands the next list of windows to whoever needs it, instead of the switcher. */
-    void nextWindows(java.util.function.Consumer<List<Win>> then) { asked = then; LinuxService.act("list"); }
+    void nextWindows(String list, java.util.function.Consumer<List<Win>> then) { asked = then; LinuxService.act(list); }
     @Override public void space(String to) { LinuxService.act("space " + to); LinuxService.act("list"); }
     private void openSwitcher() { switcher.prepare(); LinuxService.act("list"); }
     /** Once the new window has been drawn, keep a picture of it for the switcher. */
@@ -496,13 +502,18 @@ public class MainActivity extends Activity implements LinuxService.Observer, Des
     @Override public void onWindows(List<Win> top) {
         if (asked != null) { java.util.function.Consumer<List<Win>> f = asked; asked = null; f.accept(top); return; }
         if (switcher.open()) switcher.show(top); else if (desktop.connected()) switcher.remember(top); }
+    /** Words from a program, shown as they are. */
+    public void say(String t) { hud.show(t); }
     @Override public void onHint(String t) {
+        if (!t.startsWith("!")) { hud.show(t); return; }
         // Messages of windows.sh start with "!" and are translated here; anything else is a window title.
 String[] f = t.split(" ");
+        if (f.length == 0) return;
         switch (f[0]) {
             case "!nowindow": t = getString(R.string.t_no_open_windows); break;
             case "!noundo": t = getString(R.string.t_undo_is_not_used_in_the); break;
-            case "!space": t = getString(R.string.s_desktop_n, Integer.parseInt(f[1])) + (f[2].equals("1") ? "" : " / " + f[2]); break;
+            case "!inserted": over.inserted(); return;
+            case "!space": if (f.length < 3 || !f[1].matches("\\d+")) break; t = getString(R.string.s_desktop_n, Integer.parseInt(f[1])) + (f[2].equals("1") ? "" : " / " + f[2]); break;
             case "!spaces": t = getString(R.string.s_spaces_full); break;
             case "!create": t = getString(R.string.s_backed_up, f.length > 1 ? f[1] : ""); break;
             case "!restore": t = getString(R.string.s_restored, f.length > 1 ? f[1] : ""); break;
@@ -746,7 +757,7 @@ String[] f = t.split(" ");
 
     // ---- settings ----
 
-    private void openSettings() { fillSettings(); settings.reveal(); }
+    private void openSettings() { over.gone(); fillSettings(); settings.reveal(); }
     private String[] themes() { return new String[]{getString(R.string.t_follow_the_device), getString(R.string.t_light), getString(R.string.t_dark)}; }
     private static Bitmap[] papers;
     private Bitmap[] papers() {
@@ -1030,14 +1041,15 @@ String[] f = t.split(" ");
         toClipboard(t);
     }
     void toClipboard(String t) {
-        try { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("ORVA", t)); }
+        try { Clip.android = t; getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("ORVA", t)); }
         catch (RuntimeException e) { hud.show(getString(R.string.s_copy_too_long)); }
     }
     private void shareClipboard() {
         ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip();
         if (c != null && c.getItemCount() > 0) {
             CharSequence s = c.getItemAt(0).coerceToText(this);
-            if (s == null) return;
+            if (s == null || s.toString().equals(Clip.android)) return; // nothing new: the desktop may hold something newer
+            Clip.android = s.toString();
             // Password managers mark what must not be kept.
             android.os.PersistableBundle x = c.getDescription().getExtras();
             if (x == null || !x.getBoolean("android.content.extra.IS_SENSITIVE", false)) Tools.remember(s.toString());
@@ -1063,7 +1075,12 @@ String[] f = t.split(" ");
         if (e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE && overlay()) { desktop.watch(e); if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) closeOverlays(); return true; }
         if (typing()) {
             if (desktop.handleKey(e)) { lonely(e); return true; }
-        } else desktop.watch(e);
+        } else {
+            desktop.watch(e);
+            if (desktop.leftover(e)) return true;
+        }
+        // As the command key Caps Lock must not turn on capitals in our own fields; Android switches it all the same.
+        if (!desktop.keys.capsKept() && e.isCapsLockOn()) e = new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), e.getKeyCode(), e.getRepeatCount(), e.getMetaState() & ~KeyEvent.META_CAPS_LOCK_ON, e.getDeviceId(), e.getScanCode(), e.getFlags(), e.getSource());
         return super.dispatchKeyEvent(e);
     }
     /** The command key went down and up and nothing came with it: most likely Android kept the other key. Says so once. */
